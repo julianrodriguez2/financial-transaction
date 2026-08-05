@@ -1,0 +1,82 @@
+spring:
+  application:
+    name: reconforge
+  jackson:
+    time-zone: UTC
+  mvc:
+    problemdetails:
+      enabled: true
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/reconforge}
+    username: ${DATABASE_USERNAME:reconforge}
+    password: ${DATABASE_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+  batch:
+    job:
+      enabled: false
+    jdbc:
+      initialize-schema: never
+
+management:
+  endpoint:
+    health:
+      show-details: never
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+reconforge:
+  api:
+    health-message: ReconForge is operational.
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/reconforge}
+    username: ${DATABASE_USERNAME:reconforge}
+    password: ${DATABASE_PASSWORD:reconforge}
+
+---
+spring:
+  config:
+    activate:
+      on-profile: test
+  datasource:
+    url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/reconforge_test}
+    username: ${DATABASE_USERNAME:reconforge}
+    password: ${DATABASE_PASSWORD:test}
+  jpa:
+    show-sql: false
+
+---
+spring:
+  config:
+    activate:
+      on-profile: production
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+  jpa:
+    properties:
+      hibernate:
+        generate_statistics: false
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO
