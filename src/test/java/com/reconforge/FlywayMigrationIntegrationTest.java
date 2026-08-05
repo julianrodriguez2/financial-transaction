@@ -28,12 +28,18 @@ class FlywayMigrationIntegrationTest {
 
     Flyway flyway = Flyway.configure().dataSource(dataSource).load();
 
-    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(1);
+    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
     assertThat(
             new org.springframework.jdbc.core.JdbcTemplate(dataSource)
                 .queryForObject(
                     "select metadata_value from application_metadata where metadata_key = 'schema_baseline'",
                     String.class))
         .isEqualTo("V1");
+    assertThat(
+            new org.springframework.jdbc.core.JdbcTemplate(dataSource)
+                .queryForObject(
+                    "select count(*) from information_schema.tables where table_name in ('users', 'user_roles', 'audit_events')",
+                    Long.class))
+        .isEqualTo(3L);
   }
 }

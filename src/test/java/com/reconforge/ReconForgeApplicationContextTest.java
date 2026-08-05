@@ -16,6 +16,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Testcontainers
 class ReconForgeApplicationContextTest {
 
+  private static final String TEST_JWT_SECRET =
+      "cmVjb25mb3JnZS10ZXN0LXNpZ25pbmctc2VjcmV0LW11c3QtYmUtMzItYnl0ZXMtbG9uZw==";
+
   @Container
   static final org.testcontainers.containers.PostgreSQLContainer<?> POSTGRES =
       PostgresTestContainer.create();
@@ -27,6 +30,7 @@ class ReconForgeApplicationContextTest {
     registry.add("spring.datasource.url", POSTGRES::getJdbcUrl);
     registry.add("spring.datasource.username", POSTGRES::getUsername);
     registry.add("spring.datasource.password", POSTGRES::getPassword);
+    registry.add("reconforge.security.jwt.secret", () -> TEST_JWT_SECRET);
   }
 
   @Test

@@ -14,6 +14,10 @@ spring:
     hibernate:
       ddl-auto: validate
     open-in-view: false
+  data:
+    web:
+      pageable:
+        max-page-size: 100
   flyway:
     enabled: true
     baseline-on-migrate: false
@@ -35,6 +39,13 @@ management:
 reconforge:
   api:
     health-message: ReconForge is operational.
+  cors:
+    allowed-origins: []
+  security:
+    jwt:
+      issuer: reconforge
+      secret: ${RECONFORGE_JWT_SECRET}
+      access-token-ttl: PT15M
 
 ---
 spring:
@@ -45,6 +56,16 @@ spring:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/reconforge}
     username: ${DATABASE_USERNAME:reconforge}
     password: ${DATABASE_PASSWORD:reconforge}
+reconforge:
+  cors:
+    allowed-origins:
+      - http://localhost:3000
+  local-seed:
+    enabled: true
+    admin-email: admin@reconforge.local
+    admin-password: ${RECONFORGE_LOCAL_ADMIN_PASSWORD}
+    analyst-email: analyst@reconforge.local
+    analyst-password: ${RECONFORGE_LOCAL_ANALYST_PASSWORD}
 
 ---
 spring:
