@@ -1,0 +1,5 @@
+externalTransactionId,transactionDate,amount,currency,description,reference
+INT-1001,2026-08-05,10.00,USD,Synthetic purchase,merchant-001
+INT-1002,2026-08-06,20.12345,USD,Invalid precision,merchant-002
+INT-1003,2026-08-07,15.50,USD,Synthetic duplicate,merchant-003
+INT-1003,2026-08-07,15.50,USD,Synthetic duplicate,merchant-003

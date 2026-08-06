@@ -1,0 +1,5 @@
+externalTransactionId,transactionDate,amount,currency,description,reference
+EXT-9001,2026-08-05,10.00,USD,Synthetic processor charge,processor-001
+EXT-9002,not-a-date,18.00,USD,Invalid date,processor-002
+EXT-9003,2026-08-07,15.50,USD,Synthetic duplicate,processor-003
+EXT-9003,2026-08-07,15.50,USD,Synthetic duplicate,processor-003

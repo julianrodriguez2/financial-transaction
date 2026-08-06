@@ -2,6 +2,7 @@ package com.reconforge.common.api;
 
 import com.reconforge.importing.application.DuplicateUploadException;
 import com.reconforge.importing.application.ImportNotFoundException;
+import com.reconforge.importing.application.ImportStateException;
 import com.reconforge.importing.application.UploadRateLimitExceededException;
 import com.reconforge.importing.application.UploadRejectedException;
 import com.reconforge.importing.application.UploadTooLargeException;
@@ -24,6 +25,14 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+  @ExceptionHandler(ImportStateException.class)
+  ResponseEntity<ProblemDetail> handleImportState(
+      ImportStateException exception, HttpServletRequest request) {
+    ProblemDetail problem = problem(HttpStatus.CONFLICT, exception.getMessage(), request);
+    problem.setTitle("Import state conflict");
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+  }
 
   @ExceptionHandler(MaxUploadSizeExceededException.class)
   ResponseEntity<ProblemDetail> handleMultipartSizeExceeded(

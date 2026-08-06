@@ -46,6 +46,9 @@ public class ImportBatch {
   @Column(name = "duplicate_records", nullable = false)
   private long duplicateRecords;
 
+  @Column(name = "processed_records", nullable = false)
+  private long processedRecords;
+
   @Version private long version;
 
   @Column(name = "created_at", nullable = false, updatable = false)
@@ -103,11 +106,49 @@ public class ImportBatch {
     return duplicateRecords;
   }
 
+  public long getProcessedRecords() {
+    return processedRecords;
+  }
+
   public Instant getCreatedAt() {
     return createdAt;
   }
 
   public Instant getUpdatedAt() {
     return updatedAt;
+  }
+
+  public void beginImport(boolean restart) {
+    if ((!restart && status != ImportBatchStatus.STAGED)
+        || (restart && status != ImportBatchStatus.FAILED)) {
+      throw new IllegalStateException("The import batch is not in a startable state.");
+    }
+    status = ImportBatchStatus.IMPORTING;
+    updatedAt = Instant.now();
+  }
+
+  public void recordPersistedRows(long persistedRows, long duplicateRows) {
+    processedRecords += persistedRows;
+    duplicateRecords += duplicateRows;
+    updatedAt = Instant.now();
+  }
+
+  public void recordInvalidRow() {
+    invalidRecords++;
+    updatedAt = Instant.now();
+  }
+
+  public void completeImport() {
+    if (status == ImportBatchStatus.IMPORTING) {
+      status = ImportBatchStatus.IMPORTED;
+      updatedAt = Instant.now();
+    }
+  }
+
+  public void failImport() {
+    if (status == ImportBatchStatus.IMPORTING) {
+      status = ImportBatchStatus.FAILED;
+      updatedAt = Instant.now();
+    }
   }
 }

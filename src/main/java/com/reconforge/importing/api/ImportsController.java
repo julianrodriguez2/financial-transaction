@@ -2,6 +2,7 @@ package com.reconforge.importing.api;
 
 import com.reconforge.importing.application.ImportQueryService;
 import com.reconforge.importing.application.ImportRegistrationService;
+import com.reconforge.importing.application.ImportJobService;
 import com.reconforge.importing.domain.ImportBatch;
 import com.reconforge.importing.domain.ImportBatchStatus;
 import com.reconforge.importing.domain.ColumnMapping;
@@ -31,14 +32,17 @@ public class ImportsController {
 
   private final ImportRegistrationService importRegistrationService;
   private final ImportQueryService importQueryService;
+  private final ImportJobService importJobService;
   private final CurrentUserProvider currentUserProvider;
 
   public ImportsController(
       ImportRegistrationService importRegistrationService,
       ImportQueryService importQueryService,
+      ImportJobService importJobService,
       CurrentUserProvider currentUserProvider) {
     this.importRegistrationService = importRegistrationService;
     this.importQueryService = importQueryService;
+    this.importJobService = importJobService;
     this.currentUserProvider = currentUserProvider;
   }
 
@@ -74,6 +78,23 @@ public class ImportsController {
     return ImportResponse.from(view.batch(), view.file(), view.mapping());
   }
 
+  @PostMapping("/{importId}/start")
+  public ResponseEntity<ImportJobService.ImportLaunch> start(@PathVariable UUID importId) {
+    return ResponseEntity.accepted()
+        .body(importJobService.start(importId, currentUserProvider.requireCurrentUser()));
+  }
+
+  @GetMapping("/{importId}/progress")
+  public ImportJobService.ImportProgress progress(@PathVariable UUID importId) {
+    return importJobService.progress(importId);
+  }
+
+  @PostMapping("/{importId}/restart")
+  public ResponseEntity<ImportJobService.ImportLaunch> restart(@PathVariable UUID importId) {
+    return ResponseEntity.accepted()
+        .body(importJobService.restart(importId, currentUserProvider.requireCurrentUser()));
+  }
+
   public record ImportResponse(
       UUID id,
       UUID ownerId,
@@ -83,6 +104,7 @@ public class ImportsController {
       int mappingVersion,
       ImportBatchStatus status,
       long totalRecords,
+      long processedRecords,
       long invalidRecords,
       long duplicateRecords,
       Instant createdAt,
@@ -99,6 +121,7 @@ public class ImportsController {
           batch.getColumnMappingVersion(),
           batch.getStatus(),
           batch.getTotalRecords(),
+          batch.getProcessedRecords(),
           batch.getInvalidRecords(),
           batch.getDuplicateRecords(),
           batch.getCreatedAt(),

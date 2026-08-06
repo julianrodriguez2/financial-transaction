@@ -66,6 +66,10 @@ reconforge:
   upload-rate-limit:
     maximum-requests: 20
     window: PT1M
+  import-batch:
+    chunk-size: 50
+    retry-limit: 3
+    skip-limit: 10000
 
 ---
 spring:
