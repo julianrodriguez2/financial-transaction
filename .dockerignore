@@ -1,0 +1,10 @@
+.git
+.github
+.mvn/cache
+.maven-repository
+.maven-user-home
+.env
+target
+storage
+*.log
+PROJECT_STATUS.md

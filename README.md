@@ -1,97 +1,137 @@
 # ReconForge
 
-ReconForge is a portfolio-scale Java 21 financial transaction reconciliation
-engine. It stages synthetic CSV files, imports canonical transactions with
-Spring Batch, applies versioned matching rules, records durable reconciliation
-results, supports analyst review, and exports one reconciliation run as CSV.
+ReconForge is a portfolio-scale Java 21 financial transaction reconciliation engine. It handles synthetic CSV data only: secure staging, restartable imports, deterministic matching, durable review history, and safe CSV exports. It is intentionally one Spring Boot application with PostgreSQL—no real banking connections, queues, microservices, or Kubernetes.
 
-## Local setup
+## Architecture
 
-Prerequisites: JDK 21, Docker Desktop with the Linux engine enabled, and no
-local PostgreSQL installation.
+```mermaid
+flowchart LR
+  Client[API client / Swagger UI] --> API[Spring Boot API]
+  API --> Security[JWT security and audit]
+  API --> Storage[Local file storage]
+  Storage --> Import[Spring Batch import job]
+  Import --> DB[(PostgreSQL + Flyway)]
+  API --> Rules[Versioned matching rules]
+  Rules --> Reconciliation[Spring Batch reconciliation job]
+  Reconciliation --> DB
+  API --> Review[Review, resolution, reporting]
+  Review --> DB
+```
+
+The stack is Java 21, Spring Boot, Spring Security, Spring Batch, Flyway, PostgreSQL, Maven, Docker Compose, JUnit 5, Mockito, and Testcontainers. All timestamps are UTC; money is `BigDecimal` at four decimal places.
+
+## Data model
+
+```text
+User --< user_roles
+User --< ImportBatch --1 ImportedFile
+ImportBatch --< Transaction
+ImportBatch --< ImportRowError
+MatchingRule --< MatchingRuleSnapshot
+ReconciliationJob >-- internal ImportBatch
+ReconciliationJob >-- external ImportBatch
+ReconciliationJob >-- MatchingRuleSnapshot
+ReconciliationJob --< ReconciliationResult --0..1 Resolution --< ResolutionHistory
+User --< AuditEvent
+```
+
+Flyway owns both application tables and Spring Batch metadata. File contents remain in storage, never PostgreSQL. Audit events, rule snapshots, reconciliation results, and resolution history are append-only where practical.
+
+## Clean-checkout setup
+
+Prerequisites: JDK 21, Docker Desktop with its Linux engine running, `curl`, and `jq` for the demo. No local PostgreSQL is needed.
 
 ```bash
 cp .env.example .env
-docker compose up -d db
+docker compose up --build -d
+docker compose ps
+curl --fail http://localhost:8080/actuator/health
 ./mvnw clean verify
-./mvnw spring-boot:run -Dspring-boot.run.profiles=local
+bash scripts/demo.sh
+docker compose down -v
 ```
 
-On Windows, use `mvnw.cmd`. Stop the database with `docker compose down`.
+In Windows PowerShell use `Copy-Item .env.example .env` and `mvnw.cmd`. The `-v` teardown is only for this disposable local environment because it removes database and staged-file volumes. To run app code outside Compose, use `docker compose up -d db` then `./mvnw spring-boot:run -Dspring-boot.run.profiles=local`.
 
-The local profile seeds these users; set the corresponding values in `.env`:
+## Configuration and synthetic users
 
-| Role | Email | Password environment variable |
+Copy `.env.example`; do not commit `.env`. Its values are local-only examples.
+
+| Variable | Local Compose value | Production requirement |
+| --- | --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `local` | `production` |
+| `DATABASE_URL` | Compose database URL | Environment supplied |
+| `DATABASE_USERNAME` | `reconforge` | Environment supplied |
+| `DATABASE_PASSWORD` | local example | Required secret, environment only |
+| `RECONFORGE_JWT_SECRET` | local example Base64 key | Required secret, environment only |
+| `RECONFORGE_STORAGE_ROOT` | container storage volume | Writable safe storage path |
+
+The production profile has no default database credentials or JWT secret. The image contains no secrets and runs as unprivileged user `reconforge`. Production requires a unique high-entropy Base64 signing key, managed credentials, TLS at ingress, and managed storage.
+
+| Role | Email | Password source |
 | --- | --- | --- |
 | Administrator | `admin@reconforge.local` | `RECONFORGE_LOCAL_ADMIN_PASSWORD` |
 | Analyst | `analyst@reconforge.local` | `RECONFORGE_LOCAL_ANALYST_PASSWORD` |
 
-## Authentication and API convention
+`examples/` contains fully synthetic records with no personal, customer, bank-account, payment-card, or real financial data.
 
-Obtain a bearer token:
+## API walkthrough
 
 ```bash
 curl -X POST http://localhost:8080/api/auth/login \
   -H 'Content-Type: application/json' \
-  -d '{"email":"analyst@reconforge.local","password":"replace-me"}'
+  -d '{"email":"analyst@reconforge.local","password":"ChangeMe123!"}'
 ```
 
-Send `Authorization: Bearer <accessToken>` on protected requests. The current
-additive contract is API v1, identified by `X-API-Version: v1`; a future
-breaking contract will use a new URL version. Send an optional safe
-`X-Request-ID` to correlate API responses and audit events.
+Protected calls use `Authorization: Bearer <accessToken>`. The additive contract is API v1 and `/api` responses include `X-API-Version: v1`; send optional `X-Request-ID` for correlation. OpenAPI is at `/swagger-ui/index.html` and `/v3/api-docs`.
 
-OpenAPI is available at `/swagger-ui/index.html` and `/v3/api-docs`. RFC 7807
-responses contain an `instance`, a stable `code`, and request correlation ID.
+| Method | Endpoint | Access | Purpose |
+| --- | --- | --- | --- |
+| `POST` | `/api/auth/login` | Public | Issue short-lived JWT |
+| `GET` | `/api/health`, `/actuator/health` | Public | Safe health probes |
+| `GET` | `/actuator/info`, `/actuator/metrics/**` | Admin | Operations information |
+| `GET` | `/api/audit-events` | Admin | Paginated audit trail |
+| `POST`, `GET` | `/api/imports`, `/api/imports/{id}` | Admin, Analyst | Stage/list import metadata |
+| `POST`, `GET` | `/api/imports/{id}/start`, `/restart`, `/progress` | Admin, Analyst | Operate imports |
+| `GET`, `POST`, `PATCH` | `/api/matching-rules` | Admin | Manage rule versions and snapshots |
+| `POST`, `GET` | `/api/reconciliation-jobs`, `/{id}`, `/{id}/restart` | Admin, Analyst | Operate reconciliation jobs |
+| `GET`, `POST` | `/api/reconciliation-results`, `/{id}`, `/{id}/history`, `/{id}/manual-link`, `/{id}/resolve` | Admin, Analyst | Search and review exceptions |
+| `GET` | `/api/reports/reconciliation/{id}/summary`, `/export` | Admin, Analyst | Reconciliation report |
 
-## CSV imports
+Errors use RFC 7807 Problem Details with a stable code and request ID.
 
-Only UTF-8 `.csv` files are accepted. The seeded `canonical-internal` and
-`canonical-external` mappings require these headers:
+### CSV format and demonstration
+
+The `canonical-internal` and `canonical-external` mappings require UTF-8 CSV headers:
 
 ```text
 externalTransactionId,transactionDate,amount,currency,description,reference
 ```
 
-`transactionDate` is ISO-8601 (`YYYY-MM-DD`), money is a decimal string stored
-at four decimal places, and currency is a three-letter uppercase ISO code.
-Files are size/row-limited, checksum-deduplicated per source, and stored outside
-the web root. File contents are never stored in PostgreSQL.
+Dates are `YYYY-MM-DD`; currencies are uppercase three-letter ISO codes; money is a decimal stored at four decimal places. Uploads reject unsafe paths/extensions, stream a SHA-256 checksum, enforce byte/row limits, and deduplicate identical content per source type. A duplicate is `409` with the existing import ID, which clients should retrieve instead of re-uploading.
 
-## Sample workflow
+`bash scripts/demo.sh` performs the complete API-only flow against a fresh local database: seeded-user login; internal/external uploads; both imports; admin rule and returned snapshot; reconciliation; exception manual-link and resolution; summary/export; and audit verification. It uses `examples/internal-demo.csv` and `examples/external-demo.csv`, then writes `reconciliation-demo.csv`.
 
-1. Log in as an analyst.
-2. Upload one `INTERNAL` and one `EXTERNAL` CSV through `POST /api/imports`.
-3. Start and wait for each import using `/api/imports/{id}/start` and progress.
-4. Create/select a matching-rule snapshot, then start a reconciliation job.
-5. Review exceptions through `/api/reconciliation-results`.
-6. Use a result's `reviewVersion` as `expectedVersion` to manually link or
-   resolve an exception. Original result classifications remain immutable.
-7. Retrieve a summary or download the CSV report:
+## Security and operations
+
+- BCrypt passwords, signed time-limited JWTs, default-deny authorization, explicit CORS, and no credential/token audit logging.
+- Public surfaces are login, safe health, and OpenAPI only; audit and actuator info/metrics are admin-only.
+- Batch parameters include checksum/mapping version. Constraints, job metadata, optimistic locking, and result keys provide replay safety and restartability.
+- Exports quote RFC 4180 cells and prefix `=`, `+`, `-`, and `@` cells to prevent spreadsheet formula injection.
+- Compose checks PostgreSQL with `pg_isready`, waits for it before app startup, and checks the application at `/actuator/health`.
+
+## Verification and CI
+
+`./mvnw clean verify` runs formatting, compile, unit tests, PostgreSQL Testcontainers integration tests, package, and JaCoCo. For fast feedback without Testcontainers use:
 
 ```bash
-curl http://localhost:8080/api/reports/reconciliation/<job-id>/summary \
-  -H 'Authorization: Bearer <accessToken>'
-
-curl -o reconciliation.csv \
-  http://localhost:8080/api/reports/reconciliation/<job-id>/export \
-  -H 'Authorization: Bearer <accessToken>'
+./mvnw clean verify -Pfast
 ```
 
-Reports calculate directly from durable result rows. CSV has 20 quoted RFC 4180
-columns, is scoped to exactly one run, and prefixes formula-like cell values
-(`=`, `+`, `-`, `@`) with an apostrophe before export.
+GitHub Actions runs fast verification, then full Testcontainers verification and a Docker build. Pull requests use dependency review. An optional OWASP Dependency-Check report is available with `./mvnw verify -Psecurity-scan`; review findings before release.
 
-## Operations and safety
+## Known limitations
 
-- `/api/health` and `/actuator/health` are safe public health checks.
-- `/actuator/info` and `/actuator/metrics` require an administrator token.
-- Reconciliation running/failed gauges are published as
-  `reconforge.batch.reconciliation.*`.
-- Audit events are append-only and omit passwords, tokens, source rows,
-  descriptions, amounts, and report contents.
-- Reconciliation results and resolution history are database-enforced
-  append-only; resolutions use explicit optimistic concurrency versions.
-
-This project intentionally has no microservices, Kubernetes, real banking
-connections, real payment processing, or real customer data.
+- This local portfolio project is not a regulated banking system: no SSO, multi-tenancy, key rotation, antivirus scanning, object-store implementation, or external fraud/compliance integration.
+- CSV exports are synchronous streams rather than queued, retained artifacts.
+- Backups, TLS, secrets management, monitoring retention, and deployment policy are manual production responsibilities.

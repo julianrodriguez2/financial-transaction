@@ -1,0 +1,3 @@
+externalTransactionId,transactionDate,amount,currency,description,reference
+MATCH-001,2026-08-01,10.00,USD,Synthetic matched invoice,REF-MATCH
+MANUAL-E,2026-08-03,30.00,USD,Synthetic external exception,REF-EXTERNAL

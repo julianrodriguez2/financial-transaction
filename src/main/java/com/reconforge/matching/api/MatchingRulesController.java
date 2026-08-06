@@ -46,14 +46,16 @@ public class MatchingRulesController {
   @ResponseStatus(HttpStatus.CREATED)
   public MatchingRuleResponse create(@Valid @RequestBody MatchingRuleRequest request) {
     return MatchingRuleResponse.from(
-        matchingRuleService.create(request.name(), request.toConfig(), currentUserProvider.requireCurrentUser()));
+        matchingRuleService.create(
+            request.name(), request.toConfig(), currentUserProvider.requireCurrentUser()));
   }
 
   @PatchMapping("/{ruleId}")
   public MatchingRuleResponse revise(
       @PathVariable UUID ruleId, @Valid @RequestBody MatchingRuleRequest request) {
     return MatchingRuleResponse.from(
-        matchingRuleService.revise(ruleId, request.name(), request.toConfig(), currentUserProvider.requireCurrentUser()));
+        matchingRuleService.revise(
+            ruleId, request.name(), request.toConfig(), currentUserProvider.requireCurrentUser()));
   }
 
   public record MatchingRuleRequest(
@@ -80,6 +82,7 @@ public class MatchingRulesController {
 
   public record MatchingRuleResponse(
       UUID id,
+      UUID matchingRuleSnapshotId,
       UUID ruleKey,
       String name,
       int ruleVersion,
@@ -87,9 +90,23 @@ public class MatchingRulesController {
       MatchingRuleConfig configuration,
       Instant createdAt) {
 
+    static MatchingRuleResponse from(MatchingRuleService.RuleVersion version) {
+      MatchingRule rule = version.rule();
+      return new MatchingRuleResponse(
+          rule.getId(),
+          version.snapshot().getId(),
+          rule.getRuleKey(),
+          rule.getName(),
+          rule.getRuleVersion(),
+          rule.isEnabled(),
+          rule.config(),
+          rule.getCreatedAt());
+    }
+
     static MatchingRuleResponse from(MatchingRule rule) {
       return new MatchingRuleResponse(
           rule.getId(),
+          null,
           rule.getRuleKey(),
           rule.getName(),
           rule.getRuleVersion(),

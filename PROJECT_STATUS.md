@@ -2,18 +2,18 @@
 
 ## Current repository state
 
-Phases 1 through 8 are implementation-complete. ReconForge now includes
-authenticated reporting calculated directly from durable reconciliation rows,
-formula-safe RFC 4180 CSV export, audit coverage, OpenAPI bearer metadata,
-correlation/error conventions, and secure operational endpoints. No reporting
-table or `V9` migration was added because report state is derived safely from
-existing immutable results and resolution overlays.
+All nine planned phases are implementation-complete. ReconForge is a Java 21,
+single-process Spring Boot application with PostgreSQL/Flyway persistence,
+JWT roles, append-only auditing, secure CSV staging, restartable Spring Batch
+imports and reconciliation, review/resolution history, and formula-safe CSV
+reporting. Phase 9 adds a non-root container image, full local Compose stack,
+container health checks, split CI verification, an end-to-end Testcontainers
+workflow, synthetic fixtures, and delivery documentation.
 
 ## Current phase
 
-Phase 8 - Reporting, operational visibility, and API completion is
-implementation-complete. Runtime verification remains blocked by local Java
-and Docker prerequisites.
+Phase 9 - End-to-end hardening and portfolio delivery: implementation complete;
+runtime verification is environment-blocked.
 
 ## Completed phases
 
@@ -21,104 +21,106 @@ and Docker prerequisites.
 - Phase 2 - JWT identity, authorization, local users, and audit foundation
 - Phase 3 - Secure import registration and local file staging
 - Phase 4 - Restartable CSV import batch, transactions, and safe row errors
-- Phase 5 - Versioned matching rules, immutable snapshots, and deterministic matching logic
-- Phase 6 - Reconciliation Spring Batch orchestration and durable results
-- Phase 7 - Result review, manual linking, resolution history, and concurrency control
+- Phase 5 - Versioned matching rules, immutable snapshots, and deterministic matching
+- Phase 6 - Reconciliation orchestration, concurrency controls, and durable results
+- Phase 7 - Result review, manual linking, resolution history, and optimistic concurrency
 - Phase 8 - Reporting, operational visibility, OpenAPI, and API conventions
+- Phase 9 - Docker/Compose delivery, CI split, synthetic E2E coverage, and portfolio documentation
 
 ## Pending phases
 
-1. Complete runtime verification for Phases 1 through 8 after Java 21 and
-   Docker Desktop are available
-2. Phase 9 - End-to-end hardening and portfolio delivery
+No implementation phases remain. Runtime verification and any real deployment
+are pending local prerequisites.
 
-## Phase 8 decisions
+## Phase 9 decisions
 
-- Summary and CSV export are calculated directly from persisted result rows and
-  resolution overlays. This avoids speculative export metadata and therefore no
-  `V9__reporting_support.sql` is necessary.
-- A resolved review contributes `RESOLVED` as the report's current status while
-  retaining the immutable original classification. Summary totals are current
-  status totals. Match percentage is exact automatic `MATCHED` results divided
-  by all results; probable and resolved outcomes remain explicit counters.
-- Exports are scoped to a single reconciliation job, page through immutable
-  results in stable creation/UUID order, and write 20 always-quoted RFC 4180
-  columns. Cells beginning with `=`, `+`, `-`, or `@` receive a leading
-  apostrophe before quoting to prevent spreadsheet formula execution.
-- Each export request writes a safe audit event with only the reconciliation job
-  ID and `CSV` format. It never records amounts, descriptions, CSV cells, or
-  output data.
-- `X-API-Version: v1` marks the current additive `/api` contract. Breaking
-  changes will use a new URL version. Problem Details now carry stable generic
-  error codes and the existing correlation/request ID. Specific upload codes
-  remain more precise where already defined.
-- Public health remains limited to `/api/health` and `/actuator/health`.
-  `/actuator/info` and `/actuator/metrics` require `ADMIN`. Metrics include
-  safe running/failed reconciliation-job gauges, and reconciliation batch
-  completion emits structured ID/status-only log data.
+- `Dockerfile` uses a Java 21 multi-stage build and a Java 21 Alpine JRE runtime.
+  The runtime application executes as non-root user `reconforge`; no secret is
+  copied into the image.
+- Compose provides a disposable local application, PostgreSQL, named database
+  and storage volumes, `pg_isready` database health, dependency health ordering,
+  and an application `/actuator/health` probe. The Compose defaults are only
+  for local demonstration.
+- The production profile continues to require database credentials and
+  `RECONFORGE_JWT_SECRET` from environment variables. `.env.example` is a
+  clearly marked local sample, not deployment configuration.
+- Maven now runs unit tests with Surefire and `*IntegrationTest` classes with
+  Failsafe. `-Pfast` skips Testcontainers integration tests; regular
+  `clean verify` remains the full suite. CI runs both, then builds the image.
+- Dependency review runs on pull requests; an optional scheduled/manual OWASP
+  Dependency-Check job publishes its report and fails at CVSS 9+. No scan
+  result is claimed until it has run in a Java 21/network-enabled environment.
+- Matching-rule create/revise responses now include `matchingRuleSnapshotId`.
+  This closes the API-only workflow gap: reconciliation creation requires the
+  immutable snapshot ID.
+- The end-to-end Testcontainers test uses only seeded synthetic users and the
+  synthetic CSV fixtures. It logs in, imports both sides, creates a rule,
+  reconciles, manually links/resolves an exception, exports CSV, and verifies
+  audit event types.
 
-## Endpoints added
+## Tests and regression coverage
 
-- `GET /api/reports/reconciliation/{jobId}/summary`
-- `GET /api/reports/reconciliation/{jobId}/export`
+- New `EndToEndWorkflowIntegrationTest` covers seeded login, uploads, import
+  completion, reconciliation, resolution, report export, and audit retrieval
+  against PostgreSQL Testcontainers.
+- Existing focused suites cover failed-job restart, duplicate checksum uploads,
+  import idempotency/replay constraints, concurrent reconciliation launch,
+  authorization, empty-database Flyway migrations, row validation, matching,
+  review conflicts, report escaping, and startup/OpenAPI behavior.
+- The Failsafe split makes those PostgreSQL/Testcontainers tests part of full
+  verification while leaving fast local feedback available without Docker.
 
-Both require `ADMIN` or `ANALYST`. OpenAPI is available through
-`/swagger-ui/index.html` and `/v3/api-docs`; the documentation now advertises
-JWT bearer authentication and API v1 metadata.
+## Synthetic local credentials
 
-## Tests added or extended
-
-- Unit tests for summary totals, monetary-difference aggregation, and match
-  percentage.
-- Unit tests for RFC 4180 quoting and all formula-injection prefixes.
-- PostgreSQL Testcontainers report-flow test for summary totals, CSV headers,
-  formula escaping, and export audit events.
-- Authorization coverage for anonymous report access and analyst report access.
-- OpenAPI configuration test for version and bearer scheme.
-- Existing application-context/health coverage remains the startup smoke suite.
-
-## Documentation
-
-`README.md` now covers Java/Docker setup, seeded users, JWT authentication,
-API/correlation version conventions, canonical CSV headers and validation,
-report use, operational endpoints, and the complete synthetic workflow.
-
-## Known limitations
-
-- Java `1.8.0_271` is the only available runtime. Maven Enforcer requires Java
-  `[21,22)`, blocking compilation, Spotless, JUnit, Testcontainers, and Spring
-  Boot startup.
-- Docker Desktop's Linux engine is unavailable. PostgreSQL migration validation,
-  report endpoint integration execution, CSV column/escaping smoke validation,
-  batch metrics inspection, and export permission checks could not run.
-- CSV export is synchronous and bounded/page-streamed for this portfolio
-  release. It intentionally has no asynchronous export queue or stored export
-  artifacts.
+The local profile seeds `admin@reconforge.local` and
+`analyst@reconforge.local`. Their passwords are provided only by
+`RECONFORGE_LOCAL_ADMIN_PASSWORD` and `RECONFORGE_LOCAL_ANALYST_PASSWORD`.
+The copied `.env.example` default is `ChangeMe123!` for local demonstration.
+Do not use either sample credential or JWT key outside disposable local use.
 
 ## Verification status
 
-- PRD, implementation plan, project status, and Phase 1-7 code were reviewed
-  before implementation.
-- `git diff --check`: passed for tracked changes.
-- `docker compose config --quiet`: passed.
-- `mvnw.cmd clean verify`: executed with isolated workspace Maven caches and
-  failed at Maven Enforcer because Java `1.8.0_271` is outside `[21,22)`.
-- The Windows-safe Surefire equivalent of the requested targeted command,
-  `-Dtest='*Report*,*OpenApi*'`, was executed and stopped at the same Java 21
-  Enforcer gate before compilation or tests.
-- `docker compose up -d db`: executed and failed because
-  `dockerDesktopLinuxEngine` is unavailable.
-- `mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=local`: executed and
-  stopped at the Java 21 Enforcer gate, so a live export smoke test could not
-  start.
-- `docker compose down`: executed and failed for the same unavailable Docker
-  Linux engine; no containers were started.
+- PRD, implementation plan, project status, and the Phase 1-8 repository
+  modules/tests were reviewed before Phase 9 changes.
+- `git diff --check`: passed after the final Phase 9 edits. Spotless remains
+  pending because Maven stops at the Java 21 Enforcer gate.
+- `docker compose config --quiet`: passed with the safe local environment
+  variables supplied for interpolation.
+- `docker compose up --build -d`: executed and failed before a build/start.
+  Docker Desktop's `dockerDesktopLinuxEngine` named pipe is unavailable.
+- Windows-equivalent `mvnw.cmd clean verify` was executed with isolated Maven
+  caches. Maven downloaded the newly configured Failsafe plugin, then failed
+  at Enforcer because detected Java is `1.8.0_271`, outside required `[21,22)`.
+  Compilation, Spotless, unit tests, Failsafe/Testcontainers tests, packaging,
+  JaCoCo, and the optional security scan consequently did not run.
+- The health wait and documented end-to-end demo could not run because the
+  application never started. `docker compose down -v` was nevertheless
+  attempted and failed against the same unavailable Docker engine; no local
+  Compose volumes were created or removed.
+- No security scan finding is available for review yet. The scan is configured
+  but unexecuted; no clean scan is claimed.
+
+## Known limitations and remaining manual deployment steps
+
+- This workstation has Java `1.8.0_271` only and no reachable Docker Linux
+  engine. Install/select JDK 21 and start Docker Desktop before release checks.
+- The container build needs registry access for its Java/Maven base images and
+  Maven dependencies. It is intentionally not tested without a Docker engine.
+- Before a deployment, provide production-only environment secrets, provision
+  PostgreSQL and persistent storage/backups, configure TLS/ingress and monitor
+  retention, run the full suite/security scan, and replace local seed users.
 
 ## Immediate next action
 
-Install/select JDK 21 and start Docker Desktop's Linux engine. Run
-`./mvnw clean verify` and `./mvnw test -Dtest='*Report*|*OpenApi*'`, start the
-application with the local profile, create a synthetic completed reconciliation
-run, export it, validate all 20 CSV columns and formula escaping, compare the
-summary to persisted rows, inspect protected metrics as an admin, then begin
-Phase 9 - End-to-end hardening and portfolio delivery.
+With JDK 21 and Docker Linux engine available, run:
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+./mvnw clean verify
+bash scripts/demo.sh
+docker compose down -v
+```
+
+Review the optional `./mvnw verify -Psecurity-scan` report and resolve or
+formally document any findings before making an image available outside local use.

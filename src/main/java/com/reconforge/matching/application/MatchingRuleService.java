@@ -43,21 +43,22 @@ public class MatchingRuleService {
 
   @PreAuthorize("hasRole('ADMIN')")
   @Transactional
-  public MatchingRule create(String name, MatchingRuleConfig config, CurrentUser currentUser) {
+  public RuleVersion create(String name, MatchingRuleConfig config, CurrentUser currentUser) {
     MatchingRule rule = matchingRuleRepository.save(new MatchingRule(UUID.randomUUID(), name.trim(), 1, config));
-    snapshotRepository.save(new MatchingRuleSnapshot(rule, objectMapper.valueToTree(config)));
+    MatchingRuleSnapshot snapshot =
+        snapshotRepository.save(new MatchingRuleSnapshot(rule, objectMapper.valueToTree(config)));
     auditService.record(
         AuditEventType.MATCHING_RULE_CREATED,
         currentUser.id(),
         "MATCHING_RULE",
         rule.getId(),
         Map.of("ruleKey", rule.getRuleKey(), "ruleVersion", rule.getRuleVersion()));
-    return rule;
+    return new RuleVersion(rule, snapshot);
   }
 
   @PreAuthorize("hasRole('ADMIN')")
   @Transactional
-  public MatchingRule revise(UUID id, String name, MatchingRuleConfig config, CurrentUser currentUser) {
+  public RuleVersion revise(UUID id, String name, MatchingRuleConfig config, CurrentUser currentUser) {
     MatchingRule current =
         matchingRuleRepository.findByIdForUpdate(id).orElseThrow(() -> new MatchingRuleNotFoundException(id));
     if (!current.isEnabled()) {
@@ -68,13 +69,16 @@ public class MatchingRuleService {
     MatchingRule revised =
         matchingRuleRepository.save(
             new MatchingRule(current.getRuleKey(), name.trim(), current.getRuleVersion() + 1, config));
-    snapshotRepository.save(new MatchingRuleSnapshot(revised, objectMapper.valueToTree(config)));
+    MatchingRuleSnapshot snapshot =
+        snapshotRepository.save(new MatchingRuleSnapshot(revised, objectMapper.valueToTree(config)));
     auditService.record(
         AuditEventType.MATCHING_RULE_REVISED,
         currentUser.id(),
         "MATCHING_RULE",
         revised.getId(),
         Map.of("ruleKey", revised.getRuleKey(), "ruleVersion", revised.getRuleVersion()));
-    return revised;
+    return new RuleVersion(revised, snapshot);
   }
+
+  public record RuleVersion(MatchingRule rule, MatchingRuleSnapshot snapshot) {}
 }
