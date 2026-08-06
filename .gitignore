@@ -7,5 +7,7 @@ target/
 *.log
 .env
 .mvn/cache/
+.maven-repository/
+.maven-user-home/
 storage/
 out/

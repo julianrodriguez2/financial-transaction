@@ -59,6 +59,8 @@ public class SecurityConfiguration {
                     .permitAll()
                     .requestMatchers("/api/audit-events/**")
                     .authenticated()
+                    .requestMatchers("/api/imports/**")
+                    .authenticated()
                     .anyRequest()
                     .denyAll())
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

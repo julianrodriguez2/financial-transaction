@@ -28,7 +28,7 @@ class FlywayMigrationIntegrationTest {
 
     Flyway flyway = Flyway.configure().dataSource(dataSource).load();
 
-    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
+    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(3);
     assertThat(
             new org.springframework.jdbc.core.JdbcTemplate(dataSource)
                 .queryForObject(
@@ -38,8 +38,8 @@ class FlywayMigrationIntegrationTest {
     assertThat(
             new org.springframework.jdbc.core.JdbcTemplate(dataSource)
                 .queryForObject(
-                    "select count(*) from information_schema.tables where table_name in ('users', 'user_roles', 'audit_events')",
+                    "select count(*) from information_schema.tables where table_name in ('users', 'user_roles', 'audit_events', 'column_mappings', 'import_batches', 'imported_files')",
                     Long.class))
-        .isEqualTo(3L);
+        .isEqualTo(6L);
   }
 }

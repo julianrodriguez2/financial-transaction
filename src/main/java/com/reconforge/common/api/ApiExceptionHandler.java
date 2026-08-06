@@ -1,7 +1,12 @@
 package com.reconforge.common.api;
 
-import jakarta.servlet.http.HttpServletRequest;
+import com.reconforge.importing.application.DuplicateUploadException;
+import com.reconforge.importing.application.ImportNotFoundException;
+import com.reconforge.importing.application.UploadRateLimitExceededException;
+import com.reconforge.importing.application.UploadRejectedException;
+import com.reconforge.importing.application.UploadTooLargeException;
 import com.reconforge.security.authentication.InvalidCredentialsException;
+import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -13,9 +18,76 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+  @ExceptionHandler(MaxUploadSizeExceededException.class)
+  ResponseEntity<ProblemDetail> handleMultipartSizeExceeded(
+      MaxUploadSizeExceededException exception, HttpServletRequest request) {
+    ProblemDetail problem =
+        problem(HttpStatus.PAYLOAD_TOO_LARGE, "The uploaded file exceeds the request size limit.", request);
+    problem.setTitle("Upload rejected");
+    problem.setProperty("code", "UPLOAD_TOO_LARGE");
+    return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(problem);
+  }
+
+  @ExceptionHandler({MissingServletRequestPartException.class, MethodArgumentTypeMismatchException.class})
+  ResponseEntity<ProblemDetail> handleMalformedUploadRequest(
+      Exception exception, HttpServletRequest request) {
+    ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "The upload request is invalid.", request);
+    problem.setTitle("Upload rejected");
+    problem.setProperty("code", "INVALID_UPLOAD_REQUEST");
+    return ResponseEntity.badRequest().body(problem);
+  }
+
+  @ExceptionHandler(DuplicateUploadException.class)
+  ResponseEntity<ProblemDetail> handleDuplicateUpload(
+      DuplicateUploadException exception, HttpServletRequest request) {
+    ProblemDetail problem = problem(HttpStatus.CONFLICT, exception.getMessage(), request);
+    problem.setTitle("Duplicate upload");
+    problem.setProperty("existingImportId", exception.getExistingImportId());
+    problem.setProperty("sourceType", exception.getSourceType());
+    problem.setProperty("checksum", exception.getChecksum());
+    return ResponseEntity.status(HttpStatus.CONFLICT).body(problem);
+  }
+
+  @ExceptionHandler(UploadTooLargeException.class)
+  ResponseEntity<ProblemDetail> handleUploadTooLarge(
+      UploadTooLargeException exception, HttpServletRequest request) {
+    ProblemDetail problem = problem(HttpStatus.PAYLOAD_TOO_LARGE, exception.getMessage(), request);
+    problem.setTitle("Upload rejected");
+    problem.setProperty("code", exception.getCode());
+    return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(problem);
+  }
+
+  @ExceptionHandler(UploadRejectedException.class)
+  ResponseEntity<ProblemDetail> handleUploadRejected(
+      UploadRejectedException exception, HttpServletRequest request) {
+    ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, exception.getMessage(), request);
+    problem.setTitle("Upload rejected");
+    problem.setProperty("code", exception.getCode());
+    return ResponseEntity.badRequest().body(problem);
+  }
+
+  @ExceptionHandler(UploadRateLimitExceededException.class)
+  ResponseEntity<ProblemDetail> handleUploadRateLimit(
+      UploadRateLimitExceededException exception, HttpServletRequest request) {
+    ProblemDetail problem = problem(HttpStatus.TOO_MANY_REQUESTS, exception.getMessage(), request);
+    problem.setTitle("Upload rate limit exceeded");
+    problem.setProperty("code", "UPLOAD_RATE_LIMITED");
+    return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).body(problem);
+  }
+
+  @ExceptionHandler(ImportNotFoundException.class)
+  ResponseEntity<ProblemDetail> handleImportNotFound(
+      ImportNotFoundException exception, HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        .body(problem(HttpStatus.NOT_FOUND, exception.getMessage(), request));
+  }
 
   @ExceptionHandler(InvalidCredentialsException.class)
   ResponseEntity<ProblemDetail> handleInvalidCredentials(
