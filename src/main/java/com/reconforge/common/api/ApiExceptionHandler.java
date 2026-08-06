@@ -6,6 +6,8 @@ import com.reconforge.importing.application.ImportStateException;
 import com.reconforge.importing.application.UploadRateLimitExceededException;
 import com.reconforge.importing.application.UploadRejectedException;
 import com.reconforge.importing.application.UploadTooLargeException;
+import com.reconforge.matching.application.MatchingRuleNotFoundException;
+import com.reconforge.matching.application.MatchingRuleStateException;
 import com.reconforge.security.authentication.InvalidCredentialsException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -25,6 +27,20 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+  @ExceptionHandler(MatchingRuleNotFoundException.class)
+  ResponseEntity<ProblemDetail> handleMatchingRuleNotFound(
+      MatchingRuleNotFoundException exception, HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        .body(problem(HttpStatus.NOT_FOUND, exception.getMessage(), request));
+  }
+
+  @ExceptionHandler(MatchingRuleStateException.class)
+  ResponseEntity<ProblemDetail> handleMatchingRuleState(
+      MatchingRuleStateException exception, HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(problem(HttpStatus.CONFLICT, exception.getMessage(), request));
+  }
 
   @ExceptionHandler(ImportStateException.class)
   ResponseEntity<ProblemDetail> handleImportState(
