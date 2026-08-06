@@ -1,2 +1,2 @@
-/** Reporting and export module. */
+/** Reconciliation summaries and safe CSV exports. */
 package com.reconforge.reporting;

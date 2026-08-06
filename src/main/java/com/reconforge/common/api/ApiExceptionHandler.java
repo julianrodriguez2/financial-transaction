@@ -13,6 +13,7 @@ import com.reconforge.reconciliation.application.ReconciliationResultNotFoundExc
 import com.reconforge.reconciliation.application.ReconciliationStateException;
 import com.reconforge.reconciliation.application.ResolutionStateException;
 import com.reconforge.security.authentication.InvalidCredentialsException;
+import com.reconforge.security.RequestCorrelationFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.LinkedHashMap;
@@ -190,6 +191,24 @@ public class ApiExceptionHandler {
   private ProblemDetail problem(HttpStatusCode status, String detail, HttpServletRequest request) {
     ProblemDetail problem = ProblemDetail.forStatusAndDetail(status, detail);
     problem.setInstance(URI.create(request.getRequestURI()));
+    problem.setProperty("code", stableCode(status));
+    Object requestId = request.getAttribute(RequestCorrelationFilter.REQUEST_ID_ATTRIBUTE);
+    if (requestId instanceof String value) {
+      problem.setProperty("requestId", value);
+    }
     return problem;
+  }
+
+  private String stableCode(HttpStatusCode status) {
+    return switch (status.value()) {
+      case 400 -> "INVALID_REQUEST";
+      case 401 -> "UNAUTHENTICATED";
+      case 403 -> "FORBIDDEN";
+      case 404 -> "NOT_FOUND";
+      case 409 -> "CONFLICT";
+      case 413 -> "PAYLOAD_TOO_LARGE";
+      case 429 -> "RATE_LIMITED";
+      default -> "INTERNAL_ERROR";
+    };
   }
 }

@@ -26,4 +26,6 @@ public interface ReconciliationJobRepository extends JpaRepository<Reconciliatio
       UUID internalId, UUID externalId);
 
   Page<ReconciliationJob> findAllByOrderByCreatedAtDesc(Pageable pageable);
+
+  long countByStatus(ReconciliationJobStatus status);
 }

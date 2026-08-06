@@ -38,7 +38,15 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
+  info:
+    env:
+      enabled: false
+
+info:
+  app:
+    name: ReconForge
+    api-version: v1
 
 reconforge:
   api:
@@ -128,3 +136,6 @@ management:
 logging:
   level:
     root: INFO
+  structured:
+    format:
+      console: logstash

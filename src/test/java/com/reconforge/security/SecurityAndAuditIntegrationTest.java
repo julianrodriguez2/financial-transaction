@@ -101,6 +101,23 @@ class SecurityAndAuditIntegrationTest {
   }
 
   @Test
+  void reconciliationReportsRequireAuthenticationAndPermitAnalysts() throws Exception {
+    User analyst = createUser("report-analyst", Role.ANALYST, "Password!2026");
+    String missingJobId = java.util.UUID.randomUUID().toString();
+
+    mockMvc
+        .perform(get("/api/reports/reconciliation/{jobId}/summary", missingJobId))
+        .andExpect(status().isUnauthorized())
+        .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
+
+    mockMvc
+        .perform(
+            get("/api/reports/reconciliation/{jobId}/summary", missingJobId)
+                .header("Authorization", bearerToken(analyst)))
+        .andExpect(status().isNotFound());
+  }
+
+  @Test
   void analystCannotAccessAdminOnlyAuditEvents() throws Exception {
     User analyst = createUser("analyst", Role.ANALYST, "Password!2026");
 

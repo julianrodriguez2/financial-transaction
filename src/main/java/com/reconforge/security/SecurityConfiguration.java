@@ -57,6 +57,8 @@ public class SecurityConfiguration {
                         "/swagger-ui/**",
                         "/swagger-ui.html")
                     .permitAll()
+                    .requestMatchers("/actuator/info", "/actuator/metrics/**")
+                    .hasRole("ADMIN")
                     .requestMatchers("/api/audit-events/**")
                     .authenticated()
                     .requestMatchers("/api/imports/**")
@@ -66,6 +68,8 @@ public class SecurityConfiguration {
                     .requestMatchers("/api/reconciliation-jobs/**")
                     .authenticated()
                     .requestMatchers("/api/reconciliation-results/**")
+                    .authenticated()
+                    .requestMatchers("/api/reports/**")
                     .authenticated()
                     .anyRequest()
                     .denyAll())
