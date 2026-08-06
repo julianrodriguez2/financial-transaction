@@ -65,6 +65,8 @@ public class SecurityConfiguration {
                     .authenticated()
                     .requestMatchers("/api/reconciliation-jobs/**")
                     .authenticated()
+                    .requestMatchers("/api/reconciliation-results/**")
+                    .authenticated()
                     .anyRequest()
                     .denyAll())
         .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class)

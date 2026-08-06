@@ -9,12 +9,16 @@ import com.reconforge.importing.application.UploadTooLargeException;
 import com.reconforge.matching.application.MatchingRuleNotFoundException;
 import com.reconforge.matching.application.MatchingRuleStateException;
 import com.reconforge.reconciliation.application.ReconciliationNotFoundException;
+import com.reconforge.reconciliation.application.ReconciliationResultNotFoundException;
 import com.reconforge.reconciliation.application.ReconciliationStateException;
+import com.reconforge.reconciliation.application.ResolutionStateException;
 import com.reconforge.security.authentication.InvalidCredentialsException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
@@ -29,6 +33,26 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+  @ExceptionHandler({DataIntegrityViolationException.class, ObjectOptimisticLockingFailureException.class})
+  ResponseEntity<ProblemDetail> handleConcurrentConflict(Exception exception, HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(problem(HttpStatus.CONFLICT, "The request conflicts with the current resource state.", request));
+  }
+
+  @ExceptionHandler(ReconciliationResultNotFoundException.class)
+  ResponseEntity<ProblemDetail> handleReconciliationResultNotFound(
+      ReconciliationResultNotFoundException exception, HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        .body(problem(HttpStatus.NOT_FOUND, exception.getMessage(), request));
+  }
+
+  @ExceptionHandler(ResolutionStateException.class)
+  ResponseEntity<ProblemDetail> handleResolutionState(
+      ResolutionStateException exception, HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(problem(HttpStatus.CONFLICT, exception.getMessage(), request));
+  }
 
   @ExceptionHandler(ReconciliationNotFoundException.class)
   ResponseEntity<ProblemDetail> handleReconciliationNotFound(

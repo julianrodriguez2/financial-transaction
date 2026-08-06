@@ -2,19 +2,17 @@
 
 ## Current repository state
 
-Phases 1 through 6 are implementation-complete. ReconForge now provides safe
-CSV staging and ingestion, deterministic rule-snapshot matching, and durable,
-restartable reconciliation runs. Each reconciliation run records its internal
-and external import batches, immutable rule snapshot, lifecycle state,
-checkpointed progress, classification statistics, and monetary-difference
-total. Result rows are append-only at both the application and PostgreSQL
-layers.
+Phases 1 through 7 are implementation-complete. ReconForge includes safe CSV
+ingestion, restartable reconciliation jobs, immutable reconciliation results,
+and an authenticated exception-review workflow. Review actions persist a
+separate mutable `Resolution` aggregate, so a result's original classification
+and matching explanation remain durable evidence.
 
 ## Current phase
 
-Phase 6 - Reconciliation job orchestration and durable results is
-implementation-complete. Runtime verification is blocked by local Java and
-Docker prerequisites.
+Phase 7 - Result review and manual exception resolution is
+implementation-complete. Runtime verification remains blocked by the local
+Java and Docker prerequisites.
 
 ## Completed phases
 
@@ -24,104 +22,97 @@ Docker prerequisites.
 - Phase 4 - Restartable CSV import batch, transactions, and safe row errors
 - Phase 5 - Versioned matching rules, immutable snapshots, and deterministic matching logic
 - Phase 6 - Reconciliation Spring Batch orchestration and durable results
+- Phase 7 - Result review, manual linking, resolution history, and concurrency control
 
 ## Pending phases
 
-1. Complete runtime verification for Phases 1 through 6 after Java 21 and
+1. Complete runtime verification for Phases 1 through 7 after Java 21 and
    Docker Desktop are available
-2. Phase 7 - Result review and manual exception resolution
-3. Phase 8 - Reporting, operational visibility, and API completion
-4. Phase 9 - End-to-end hardening and portfolio delivery
+2. Phase 8 - Reporting, operational visibility, and API completion
+3. Phase 9 - End-to-end hardening and portfolio delivery
 
-## Phase 6 decisions
+## Phase 7 decisions
 
-- `V7__reconciliation_jobs_and_results.sql` adds reconciliation jobs and
-  result rows, immutable rule-snapshot and import-batch references, progress
-  and summary counters, one-to-one side constraints, active-pair protection,
-  result replay keys, result lookup indexes, and an append-only PostgreSQL
-  trigger for results.
-- A run can start only from one `IMPORTED` internal batch and one `IMPORTED`
-  external batch. Database and service constraints permit only one `PENDING`
-  or `RUNNING` run for the pair; a contention conflict is reported as RFC 7807
-  `409 Conflict`.
-- Spring Batch identifies a run by its persisted reconciliation-job UUID. The
-  reader rebuilds deterministic decisions from the saved matching-rule snapshot,
-  checkpoints its decision index, and writes chunks transactionally. A stable
-  SHA-256 result key plus job-side unique indexes prevents duplicate result rows
-  after rollback or restart. Only failed runs can restart; completed runs cannot.
-- Committed chunk write counts are durably reflected as `processedResults`.
-  On successful completion, result rows are aggregated into all classification
-  counters and a four-decimal monetary-difference total. Failed executions keep
-  their completed rows and checkpoint for the same job-instance restart.
-- Intentional later reruns require `allowRerun: true` on creation. The system
-  creates a new immutable, incrementing `rerunNumber` for the same batch pair;
-  callers must explicitly select a rule snapshot for that rerun. Existing run
-  results are never rewritten.
-- All start, restart, completion, failure, and launch-failure audit events use
-  IDs, statuses, and non-sensitive counts only. Transaction amounts,
-  descriptions, and result explanations are not audited.
+- `V8__resolutions.sql` adds one resolution per reconciliation result and an
+  append-only `resolution_history` table. Resolution history records the actor,
+  action, note, status, and resolution version; a PostgreSQL trigger prevents
+  update or deletion.
+- Original `ReconciliationResult` rows remain append-only. API responses expose
+  both `originalClassification` and `currentStatus`; a completed resolution
+  overlays `currentStatus: RESOLVED` without changing the original result.
+- State transitions are deliberately small: no review -> `MANUALLY_LINKED`, no
+  review -> `RESOLVED`, or `MANUALLY_LINKED` -> `RESOLVED`. Invalid, automatic
+  matched, and already-resolved classifications cannot enter the review flow.
+- Manual-link and resolve requests carry an explicit `expectedVersion`. A stale
+  version produces `409 Conflict`. Resolution versioning, a unique result
+  record, pessimistic lookup during mutation, and PostgreSQL partial unique
+  indexes on manual internal/external transaction IDs prevent lost updates and
+  duplicate manual links in a run.
+- Manual links require the internal and external transaction to belong to the
+  reconciliation job's selected import batches, have the expected source type,
+  be normally imported (not a potential duplicate), and have the same currency.
+- All result APIs require `ADMIN` or `ANALYST`. Detail responses show the
+  selected transaction sides and the original matching explanation. Audit events
+  record only IDs and job identifiers, never amounts, descriptions, notes, or
+  other sensitive transaction data.
 
 ## Endpoints added
 
-- `POST /api/reconciliation-jobs`
-- `GET /api/reconciliation-jobs`
-- `GET /api/reconciliation-jobs/{id}`
-- `POST /api/reconciliation-jobs/{id}/restart`
+- `GET /api/reconciliation-results`
+- `GET /api/reconciliation-results/{id}`
+- `POST /api/reconciliation-results/{id}/manual-link`
+- `POST /api/reconciliation-results/{id}/resolve`
+- `GET /api/reconciliation-results/{id}/history`
 
-All four require authenticated `ADMIN` or `ANALYST` callers. The route is
-default-deny for unauthenticated users and method security enforces the same
-role boundary.
+The collection endpoint supports pageable searches filtered by reconciliation
+job ID and original classification. Mutation request bodies require a nonblank
+note of at most 1,000 characters and an `expectedVersion`.
 
 ## Tests added or extended
 
-- Domain tests for complete statistics, terminal-state restart rejection, and
-  failed-run restart state transitions.
-- Writer tests for replay-safe result persistence and the injectable temporary
-  write-failure seam used by Spring Batch retry/rollback scenarios.
-- Lifecycle tests for all result classifications, aggregate counters,
-  four-decimal monetary totals, completion audit, and failed execution state.
-- Service test for rejected incomplete import states.
-- Existing security Testcontainers/MockMvc coverage now verifies that
-  reconciliation jobs return RFC 7807 `401` when unauthenticated and are
-  readable by an analyst.
-- Flyway Testcontainers expectations now cover `V7`, the job/result tables,
-  and six installed application migrations.
+- Resolution domain state-transition tests.
+- Review-service tests for invalid-result rejection, cross-currency rejection,
+  stale expected-version conflicts, and manual-link history/audit behavior.
+- PostgreSQL Testcontainers full-flow test for pagination, manual linking,
+  resolving, immutable history, and audit events.
+- Security Testcontainers/MockMvc coverage for unauthenticated and analyst
+  result-review access.
+- Flyway Testcontainers expectations now cover `V8`, `resolutions`, and
+  `resolution_history` (seven application migrations, fourteen tables).
 
 ## Known limitations
 
-- Java 21 is not installed locally; Maven sees Java `1.8.0_271`. Maven Enforcer
-  therefore stops before compilation, Spotless, unit tests, Testcontainers, or
-  Spring Batch tests can execute.
-- Docker Desktop's Linux engine is unavailable, so PostgreSQL, Flyway against a
-  live database, concurrent paired-run smoke tests, forced-failure/restart
-  tests, and API-to-database statistic comparisons cannot run locally.
-- Reconciliation is implemented as a portfolio-scale in-process Spring Batch
-  job. It intentionally has no distributed scheduler, queue, microservice, or
-  external bank integration.
+- The machine exposes Java `1.8.0_271`; Maven Enforcer requires `[21,22)`, so
+  compilation, Spotless, unit tests, Spring Batch tests, and Testcontainers
+  cannot run locally.
+- Docker Desktop's Linux engine is unavailable. PostgreSQL migration validation,
+  duplicate manual-link race execution, two-user concurrent-resolution smoke
+  testing, and paginated API smoke checks could not run.
+- The manual resolution model is intentionally portfolio-scale: it does not add
+  organizations, notification workflows, or external case-management systems.
 
 ## Verification status
 
-- PRD, implementation plan, previous project status, and all Phase 1-5 source
-  conventions were reviewed before implementation.
+- PRD, implementation plan, project status, and all existing Phase 1-6 code
+  were reviewed before implementation.
 - `git diff --check`: passed for tracked changes.
 - `docker compose config --quiet`: passed.
-- `mvnw.cmd clean verify`: executed with isolated workspace Maven caches;
-  Maven Enforcer failed because Java `1.8.0_271` is outside `[21,22)`. No
-  compilation or tests ran.
-- `mvnw.cmd test -Dtest='*Reconciliation*'`: executed and blocked at the same
-  Java 21 Enforcer gate before compilation or tests.
+- `mvnw.cmd clean verify`: executed with isolated workspace Maven caches and
+  failed at Maven Enforcer because Java `1.8.0_271` is outside `[21,22)`.
+- The PowerShell form of the requested `|`-separated targeted-test expression
+  was parsed as a shell pipe. The equivalent Surefire command
+  `-Dtest='*Resolution*,*Result*'` was executed and stopped at the same Java 21
+  Enforcer gate before compilation or tests.
 - `docker compose up -d db`: executed and failed because
   `dockerDesktopLinuxEngine` is unavailable.
-- `docker compose down`: executed and failed for the same unavailable Docker
-  Linux engine. No containers were started.
-- `spotless:apply`: attempted and could not load the Spotless plugin because it
-  requires a newer Java runtime than Java 8.
+- `docker compose down`: executed and failed for the same reason; no containers
+  were started.
 
 ## Immediate next action
 
-Install/select JDK 21 and start Docker Desktop's Linux engine. Then run
-`./mvnw clean verify`, `./mvnw test -Dtest='*Reconciliation*'`, start
-PostgreSQL, launch the same internal/external fixture pair concurrently, force
-one reconciliation write failure and restart it, and compare the API statistics
-with persisted result rows. Then begin Phase 7 - Result review and manual
-exception resolution.
+Install/select JDK 21 and start Docker Desktop's Linux engine. Run
+`./mvnw clean verify`, `./mvnw test -Dtest='*Resolution*|*Result*'`, start
+PostgreSQL, execute two concurrent analyst resolution requests against the same
+result, attempt a duplicate manual-link race, verify one `409` for each race,
+and smoke-test paginated result queries. Then implement Phase 8 - Reporting,
+operational visibility, and API completion.

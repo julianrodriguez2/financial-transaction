@@ -86,6 +86,21 @@ class SecurityAndAuditIntegrationTest {
   }
 
   @Test
+  void reconciliationResultReviewRequiresAuthenticationAndAllowsAnalysts() throws Exception {
+    User analyst = createUser("result-review-analyst", Role.ANALYST, "Password!2026");
+
+    mockMvc
+        .perform(get("/api/reconciliation-results"))
+        .andExpect(status().isUnauthorized())
+        .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
+
+    mockMvc
+        .perform(get("/api/reconciliation-results").header("Authorization", bearerToken(analyst)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.content").isArray());
+  }
+
+  @Test
   void analystCannotAccessAdminOnlyAuditEvents() throws Exception {
     User analyst = createUser("analyst", Role.ANALYST, "Password!2026");
 
