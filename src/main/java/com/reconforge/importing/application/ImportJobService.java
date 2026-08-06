@@ -18,6 +18,7 @@ import org.springframework.batch.core.JobExecution;
 import org.springframework.batch.core.JobParameters;
 import org.springframework.batch.core.JobParametersBuilder;
 import org.springframework.batch.core.launch.JobLauncher;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.batch.core.repository.JobExecutionAlreadyRunningException;
 import org.springframework.batch.core.repository.JobInstanceAlreadyCompleteException;
 import org.springframework.batch.core.repository.JobRestartException;
@@ -43,7 +44,7 @@ public class ImportJobService {
       ImportRowErrorRepository importRowErrorRepository,
       ImportJobLifecycleService lifecycleService,
       JobLauncher jobLauncher,
-      Job importCsvJob,
+      @Qualifier("importCsvJob") Job importCsvJob,
       AuditService auditService) {
     this.importBatchRepository = importBatchRepository;
     this.importedFileRepository = importedFileRepository;

@@ -8,6 +8,8 @@ import com.reconforge.importing.application.UploadRejectedException;
 import com.reconforge.importing.application.UploadTooLargeException;
 import com.reconforge.matching.application.MatchingRuleNotFoundException;
 import com.reconforge.matching.application.MatchingRuleStateException;
+import com.reconforge.reconciliation.application.ReconciliationNotFoundException;
+import com.reconforge.reconciliation.application.ReconciliationStateException;
 import com.reconforge.security.authentication.InvalidCredentialsException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
@@ -27,6 +29,20 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
+
+  @ExceptionHandler(ReconciliationNotFoundException.class)
+  ResponseEntity<ProblemDetail> handleReconciliationNotFound(
+      ReconciliationNotFoundException exception, HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.NOT_FOUND)
+        .body(problem(HttpStatus.NOT_FOUND, exception.getMessage(), request));
+  }
+
+  @ExceptionHandler(ReconciliationStateException.class)
+  ResponseEntity<ProblemDetail> handleReconciliationState(
+      ReconciliationStateException exception, HttpServletRequest request) {
+    return ResponseEntity.status(HttpStatus.CONFLICT)
+        .body(problem(HttpStatus.CONFLICT, exception.getMessage(), request));
+  }
 
   @ExceptionHandler(MatchingRuleNotFoundException.class)
   ResponseEntity<ProblemDetail> handleMatchingRuleNotFound(
