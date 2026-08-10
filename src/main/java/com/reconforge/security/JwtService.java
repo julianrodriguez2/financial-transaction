@@ -2,8 +2,8 @@ package com.reconforge.security;
 
 import com.reconforge.user.domain.Role;
 import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
 import io.jsonwebtoken.security.Keys;
 import java.time.Clock;
@@ -75,6 +75,9 @@ public class JwtService {
     if (roleNames == null) {
       throw new IllegalArgumentException("JWT roles claim is required.");
     }
-    return roleNames.stream().map(String::valueOf).map(Role::valueOf).collect(java.util.stream.Collectors.toUnmodifiableSet());
+    return roleNames.stream()
+        .map(String::valueOf)
+        .map(Role::valueOf)
+        .collect(java.util.stream.Collectors.toUnmodifiableSet());
   }
 }

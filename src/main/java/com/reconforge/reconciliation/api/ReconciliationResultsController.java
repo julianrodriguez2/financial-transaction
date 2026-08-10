@@ -66,10 +66,7 @@ public class ReconciliationResultsController {
       @PathVariable UUID resultId, @Valid @RequestBody ResolveRequest request) {
     return ResponseEntity.ok(
         service.resolve(
-            resultId,
-            request.note(),
-            request.expectedVersion(),
-            currentUser.requireCurrentUser()));
+            resultId, request.note(), request.expectedVersion(), currentUser.requireCurrentUser()));
   }
 
   @GetMapping("/{resultId}/history")

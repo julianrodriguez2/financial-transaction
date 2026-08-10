@@ -23,12 +23,16 @@ public class ImportRowErrorService {
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void record(UUID importBatchId, RowValidationException exception) {
-    if (errorRepository.existsByImportBatchIdAndSourceRowNumber(importBatchId, exception.getSourceRowNumber())) {
+    if (errorRepository.existsByImportBatchIdAndSourceRowNumber(
+        importBatchId, exception.getSourceRowNumber())) {
       return;
     }
     errorRepository.save(
         new ImportRowError(
-            importBatchId, exception.getSourceRowNumber(), exception.getCode(), exception.getMessage()));
+            importBatchId,
+            exception.getSourceRowNumber(),
+            exception.getCode(),
+            exception.getMessage()));
     ImportBatch batch =
         importBatchRepository
             .findByIdForUpdate(importBatchId)

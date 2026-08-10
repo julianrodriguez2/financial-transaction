@@ -19,7 +19,8 @@ class CsvPreflightValidatorTest {
 
   private final CsvPreflightValidator validator =
       new CsvPreflightValidator(
-          new ImportUploadProperties(List.of(".csv"), DataSize.ofMegabytes(1), 2, StandardCharsets.UTF_8));
+          new ImportUploadProperties(
+              List.of(".csv"), DataSize.ofMegabytes(1), 2, StandardCharsets.UTF_8));
   private final ObjectMapper objectMapper = new ObjectMapper();
 
   @TempDir Path temporaryDirectory;

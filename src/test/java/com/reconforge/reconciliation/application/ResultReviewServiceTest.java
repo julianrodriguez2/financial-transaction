@@ -57,19 +57,23 @@ class ResultReviewServiceTest {
     ReconciliationResultRepository results = mock(ReconciliationResultRepository.class);
     ReconciliationJobRepository jobs = mock(ReconciliationJobRepository.class);
     TransactionRepository transactions = mock(TransactionRepository.class);
-    when(results.findById(resultId))
-        .thenReturn(Optional.of(result(resultId, MatchingResultStatus.UNMATCHED_INTERNAL, jobId)));
+    ReconciliationResult result = result(resultId, MatchingResultStatus.UNMATCHED_INTERNAL, jobId);
+    when(results.findById(resultId)).thenReturn(Optional.of(result));
     ReconciliationJob job = job(UUID.randomUUID(), UUID.randomUUID(), jobId);
     when(jobs.findById(jobId)).thenReturn(Optional.of(job));
     Transaction internal = transaction(internalId, SourceType.INTERNAL, "USD");
     Transaction external = transaction(externalId, SourceType.EXTERNAL, "EUR");
-    when(internal.getImportBatchId()).thenReturn(job.getInternalImportBatchId());
-    when(external.getImportBatchId()).thenReturn(job.getExternalImportBatchId());
+    UUID expectedInternalBatchId = job.getInternalImportBatchId();
+    UUID expectedExternalBatchId = job.getExternalImportBatchId();
+    when(internal.getImportBatchId()).thenReturn(expectedInternalBatchId);
+    when(external.getImportBatchId()).thenReturn(expectedExternalBatchId);
     when(transactions.findById(internalId)).thenReturn(Optional.of(internal));
     when(transactions.findById(externalId)).thenReturn(Optional.of(external));
 
     assertThatThrownBy(
-            () -> service(results, jobs, transactions).manualLink(resultId, internalId, externalId, "Link", 0, actor()))
+            () ->
+                service(results, jobs, transactions)
+                    .manualLink(resultId, internalId, externalId, "Link", 0, actor()))
         .isInstanceOf(ResolutionStateException.class)
         .hasMessageContaining("same currency");
   }
@@ -80,11 +84,21 @@ class ResultReviewServiceTest {
     ReconciliationResultRepository results = mock(ReconciliationResultRepository.class);
     ResolutionRepository resolutions = mock(ResolutionRepository.class);
     Resolution current = mock(Resolution.class);
-    when(results.findById(resultId)).thenReturn(Optional.of(result(resultId, MatchingResultStatus.PROBABLE_MATCH, UUID.randomUUID())));
+    ReconciliationResult result =
+        result(resultId, MatchingResultStatus.PROBABLE_MATCH, UUID.randomUUID());
+    when(results.findById(resultId)).thenReturn(Optional.of(result));
     when(current.getVersion()).thenReturn(2L);
-    when(resolutions.findByReconciliationResultIdForUpdate(resultId)).thenReturn(Optional.of(current));
+    when(resolutions.findByReconciliationResultIdForUpdate(resultId))
+        .thenReturn(Optional.of(current));
 
-    assertThatThrownBy(() -> service(results, mock(ReconciliationJobRepository.class), mock(TransactionRepository.class), resolutions).resolve(resultId, "Resolve", 1, actor()))
+    assertThatThrownBy(
+            () ->
+                service(
+                        results,
+                        mock(ReconciliationJobRepository.class),
+                        mock(TransactionRepository.class),
+                        resolutions)
+                    .resolve(resultId, "Resolve", 1, actor()))
         .isInstanceOf(ResolutionStateException.class)
         .hasMessageContaining("refresh");
   }
@@ -103,7 +117,8 @@ class ResultReviewServiceTest {
     ResolutionRepository resolutions = mock(ResolutionRepository.class);
     ResolutionHistoryRepository histories = mock(ResolutionHistoryRepository.class);
     AuditService audit = mock(AuditService.class);
-    when(results.findById(resultId)).thenReturn(Optional.of(result(resultId, MatchingResultStatus.UNMATCHED_INTERNAL, jobId)));
+    ReconciliationResult result = result(resultId, MatchingResultStatus.UNMATCHED_INTERNAL, jobId);
+    when(results.findById(resultId)).thenReturn(Optional.of(result));
     ReconciliationJob job = job(internalBatchId, externalBatchId, jobId);
     when(jobs.findById(jobId)).thenReturn(Optional.of(job));
     Transaction internal = transaction(internalId, SourceType.INTERNAL, "USD");
@@ -113,8 +128,10 @@ class ResultReviewServiceTest {
     when(transactions.findById(internalId)).thenReturn(Optional.of(internal));
     when(transactions.findById(externalId)).thenReturn(Optional.of(external));
     when(resolutions.findByReconciliationResultIdForUpdate(resultId)).thenReturn(Optional.empty());
-    when(resolutions.saveAndFlush(any(Resolution.class))).thenAnswer(invocation -> invocation.getArgument(0));
-    ResultReviewService service = new ResultReviewService(results, jobs, resolutions, histories, transactions, audit);
+    when(resolutions.saveAndFlush(any(Resolution.class)))
+        .thenAnswer(invocation -> invocation.getArgument(0));
+    ResultReviewService service =
+        new ResultReviewService(results, jobs, resolutions, histories, transactions, audit);
 
     service.manualLink(resultId, internalId, externalId, "Linked by review", 0, actor());
 
@@ -123,7 +140,8 @@ class ResultReviewServiceTest {
   }
 
   private ResultReviewService service(ReconciliationResultRepository results) {
-    return service(results, mock(ReconciliationJobRepository.class), mock(TransactionRepository.class));
+    return service(
+        results, mock(ReconciliationJobRepository.class), mock(TransactionRepository.class));
   }
 
   private ResultReviewService service(
@@ -173,6 +191,7 @@ class ResultReviewServiceTest {
   }
 
   private CurrentUser actor() {
-    return new CurrentUser(UUID.randomUUID(), "analyst@example.test", Set.of(com.reconforge.user.domain.Role.ANALYST));
+    return new CurrentUser(
+        UUID.randomUUID(), "analyst@example.test", Set.of(com.reconforge.user.domain.Role.ANALYST));
   }
 }

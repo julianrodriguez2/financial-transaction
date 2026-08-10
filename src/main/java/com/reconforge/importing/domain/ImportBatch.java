@@ -59,7 +59,8 @@ public class ImportBatch {
 
   protected ImportBatch() {}
 
-  public ImportBatch(UUID ownerId, SourceType sourceType, ColumnMapping columnMapping, long totalRecords) {
+  public ImportBatch(
+      UUID ownerId, SourceType sourceType, ColumnMapping columnMapping, long totalRecords) {
     this.ownerId = ownerId;
     this.sourceType = sourceType;
     this.columnMappingId = columnMapping.getId();

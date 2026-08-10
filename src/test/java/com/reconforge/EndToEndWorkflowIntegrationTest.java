@@ -76,9 +76,11 @@ class EndToEndWorkflowIntegrationTest {
     String analystToken = login("analyst@reconforge.local", "AnalystPassword!2026");
 
     UUID internalImport =
-        upload("fixtures/e2e/internal.csv", SourceType.INTERNAL, "canonical-internal", analystToken);
+        upload(
+            "fixtures/e2e/internal.csv", SourceType.INTERNAL, "canonical-internal", analystToken);
     UUID externalImport =
-        upload("fixtures/e2e/external.csv", SourceType.EXTERNAL, "canonical-external", analystToken);
+        upload(
+            "fixtures/e2e/external.csv", SourceType.EXTERNAL, "canonical-external", analystToken);
     startImport(internalImport, analystToken);
     startImport(externalImport, analystToken);
 
@@ -91,8 +93,12 @@ class EndToEndWorkflowIntegrationTest {
         .andExpect(jsonPath("$.persistedTransactions").value(2));
 
     UUID snapshotId = createRule(adminToken);
-    UUID reconciliationJob = startReconciliation(internalImport, externalImport, snapshotId, analystToken);
-    assertThat(jobs.findById(reconciliationJob)).get().extracting(job -> job.getStatus().name()).isEqualTo("COMPLETED");
+    UUID reconciliationJob =
+        startReconciliation(internalImport, externalImport, snapshotId, analystToken);
+    assertThat(jobs.findById(reconciliationJob))
+        .get()
+        .extracting(job -> job.getStatus().name())
+        .isEqualTo("COMPLETED");
 
     JsonNode unmatchedInternal =
         objectMapper
@@ -104,7 +110,8 @@ class EndToEndWorkflowIntegrationTest {
                             .param("status", MatchingResultStatus.UNMATCHED_INTERNAL.name())
                             .header("Authorization", bearer(analystToken)))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.content[0].originalClassification").value("UNMATCHED_INTERNAL"))
+                    .andExpect(
+                        jsonPath("$.content[0].originalClassification").value("UNMATCHED_INTERNAL"))
                     .andReturn()
                     .getResponse()
                     .getContentAsString())
@@ -138,7 +145,11 @@ class EndToEndWorkflowIntegrationTest {
                 .contentType("application/json")
                 .content(
                     objectMapper.writeValueAsString(
-                        Map.of("note", "Synthetic review completed", "expectedVersion", reviewVersion))))
+                        Map.of(
+                            "note",
+                            "Synthetic review completed",
+                            "expectedVersion",
+                            reviewVersion))))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.result.currentStatus").value("RESOLVED"));
 
@@ -182,7 +193,9 @@ class EndToEndWorkflowIntegrationTest {
             .perform(
                 post("/api/auth/login")
                     .contentType("application/json")
-                    .content(objectMapper.writeValueAsString(new AuthController.LoginRequest(email, password))))
+                    .content(
+                        objectMapper.writeValueAsString(
+                            new AuthController.LoginRequest(email, password))))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()
@@ -242,8 +255,8 @@ class EndToEndWorkflowIntegrationTest {
     return UUID.fromString(objectMapper.readTree(response).path("matchingRuleSnapshotId").asText());
   }
 
-  private UUID startReconciliation(
-      UUID internalId, UUID externalId, UUID snapshotId, String token) throws Exception {
+  private UUID startReconciliation(UUID internalId, UUID externalId, UUID snapshotId, String token)
+      throws Exception {
     String response =
         mockMvc
             .perform(

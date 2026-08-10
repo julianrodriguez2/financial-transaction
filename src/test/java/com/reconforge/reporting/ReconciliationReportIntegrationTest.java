@@ -87,7 +87,9 @@ class ReconciliationReportIntegrationTest {
         "Bearer "
             + jwtService.issueToken(
                 new CurrentUser(
-                    fixture.actor().getId(), fixture.actor().getEmail(), fixture.actor().getRoles()));
+                    fixture.actor().getId(),
+                    fixture.actor().getEmail(),
+                    fixture.actor().getRoles()));
 
     mockMvc
         .perform(
@@ -110,7 +112,8 @@ class ReconciliationReportIntegrationTest {
     assertThat(response.getContentType()).contains("text/csv");
     assertThat(csv.lines().findFirst().orElseThrow().split(",", -1)).hasSize(20);
     assertThat(csv).contains("\"'=SUM(A1:A2)\"");
-    assertThat(audits.findAll()).extracting(event -> event.getEventType())
+    assertThat(audits.findAll())
+        .extracting(event -> event.getEventType())
         .contains(AuditEventType.RECONCILIATION_REPORT_EXPORTED);
   }
 
@@ -138,7 +141,8 @@ class ReconciliationReportIntegrationTest {
     MatchingRuleSnapshot snapshot =
         snapshots.saveAndFlush(new MatchingRuleSnapshot(rule, objectMapper.valueToTree(config)));
     ReconciliationJob job =
-        jobs.saveAndFlush(new ReconciliationJob(internal.getId(), external.getId(), snapshot.getId(), 1));
+        jobs.saveAndFlush(
+            new ReconciliationJob(internal.getId(), external.getId(), snapshot.getId(), 1));
     Transaction internalTransaction = transaction(internal, "INTERNAL", "=SUM(A1:A2)");
     Transaction externalTransaction = transaction(external, "EXTERNAL", "Safe, description");
     results.saveAndFlush(

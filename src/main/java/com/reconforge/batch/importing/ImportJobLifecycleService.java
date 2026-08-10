@@ -17,7 +17,8 @@ public class ImportJobLifecycleService {
   private final ImportBatchRepository importBatchRepository;
   private final AuditService auditService;
 
-  public ImportJobLifecycleService(ImportBatchRepository importBatchRepository, AuditService auditService) {
+  public ImportJobLifecycleService(
+      ImportBatchRepository importBatchRepository, AuditService auditService) {
     this.importBatchRepository = importBatchRepository;
     this.auditService = auditService;
   }

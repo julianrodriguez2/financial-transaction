@@ -7,5 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ResolutionHistoryRepository extends JpaRepository<ResolutionHistory, UUID> {
 
-  List<ResolutionHistory> findAllByReconciliationResultIdOrderByCreatedAtAsc(UUID reconciliationResultId);
+  List<ResolutionHistory> findAllByReconciliationResultIdOrderByCreatedAtAsc(
+      UUID reconciliationResultId);
 }

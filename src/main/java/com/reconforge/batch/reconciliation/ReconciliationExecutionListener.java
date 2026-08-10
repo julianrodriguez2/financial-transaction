@@ -8,7 +8,8 @@ import org.springframework.batch.core.JobExecutionListener;
 
 public class ReconciliationExecutionListener implements JobExecutionListener {
 
-  private static final Logger LOGGER = LoggerFactory.getLogger(ReconciliationExecutionListener.class);
+  private static final Logger LOGGER =
+      LoggerFactory.getLogger(ReconciliationExecutionListener.class);
 
   private final ReconciliationJobLifecycleService lifecycle;
 

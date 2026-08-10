@@ -9,7 +9,8 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 public class RequestIdProvider {
 
   public String currentRequestId() {
-    if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributes) {
+    if (RequestContextHolder.getRequestAttributes()
+        instanceof ServletRequestAttributes attributes) {
       HttpServletRequest request = attributes.getRequest();
       Object requestId = request.getAttribute(RequestCorrelationFilter.REQUEST_ID_ATTRIBUTE);
       if (requestId instanceof String value) {

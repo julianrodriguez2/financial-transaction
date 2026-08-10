@@ -24,7 +24,12 @@ public record MatchingRuleConfig(
     if (dateToleranceDays < 0 || dateToleranceDays > 365) {
       throw new IllegalArgumentException("dateToleranceDays must be between 0 and 365.");
     }
-    if (idWeight.add(referenceWeight).add(amountWeight).add(dateWeight).compareTo(new BigDecimal("100.00")) != 0) {
+    if (idWeight
+            .add(referenceWeight)
+            .add(amountWeight)
+            .add(dateWeight)
+            .compareTo(new BigDecimal("100.00"))
+        != 0) {
       throw new IllegalArgumentException("Matching weights must add up to 100.");
     }
     if (probableThreshold.signum() <= 0) {

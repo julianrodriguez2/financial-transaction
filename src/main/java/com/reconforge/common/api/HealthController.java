@@ -26,11 +26,11 @@ public class HealthController {
   public ResponseEntity<HealthResponse> health() {
     HealthComponent health = healthEndpoint.health();
     HttpStatus status =
-        "UP".equals(health.getStatus().getCode())
-            ? HttpStatus.OK
-            : HttpStatus.SERVICE_UNAVAILABLE;
+        "UP".equals(health.getStatus().getCode()) ? HttpStatus.OK : HttpStatus.SERVICE_UNAVAILABLE;
     return ResponseEntity.status(status)
-        .body(new HealthResponse(health.getStatus().getCode(), properties.api().healthMessage(), Instant.now()));
+        .body(
+            new HealthResponse(
+                health.getStatus().getCode(), properties.api().healthMessage(), Instant.now()));
   }
 
   public record HealthResponse(String status, String message, Instant timestamp) {}

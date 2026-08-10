@@ -12,7 +12,8 @@ class FilenamePolicyTest {
 
   private final FilenamePolicy filenamePolicy =
       new FilenamePolicy(
-          new ImportUploadProperties(List.of(".csv"), DataSize.ofMegabytes(1), 10, StandardCharsets.UTF_8));
+          new ImportUploadProperties(
+              List.of(".csv"), DataSize.ofMegabytes(1), 10, StandardCharsets.UTF_8));
 
   @Test
   void acceptsCsvFilenameAndReturnsNormalizedExtension() {

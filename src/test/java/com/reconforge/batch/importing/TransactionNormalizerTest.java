@@ -45,17 +45,29 @@ class TransactionNormalizerTest {
     assertThatThrownBy(
             () ->
                 normalizer.normalize(
-                    completeRow("transactionDate", "not-a-date", "amount", "10.00", "currency", "USD", "reference", "ref")))
+                    completeRow(
+                        "transactionDate",
+                        "not-a-date",
+                        "amount",
+                        "10.00",
+                        "currency",
+                        "USD",
+                        "reference",
+                        "ref")))
         .isInstanceOf(RowValidationException.class)
         .extracting("code")
         .isEqualTo("INVALID_DATE");
     assertThatThrownBy(
-            () -> normalizer.normalize(completeRow("amount", "10.00001", "currency", "USD", "reference", "ref")))
+            () ->
+                normalizer.normalize(
+                    completeRow("amount", "10.00001", "currency", "USD", "reference", "ref")))
         .isInstanceOf(RowValidationException.class)
         .extracting("code")
         .isEqualTo("INVALID_AMOUNT");
     assertThatThrownBy(
-            () -> normalizer.normalize(completeRow("amount", "10.00", "currency", "ZZZ", "reference", "ref")))
+            () ->
+                normalizer.normalize(
+                    completeRow("amount", "10.00", "currency", "ZZZ", "reference", "ref")))
         .isInstanceOf(RowValidationException.class)
         .extracting("code")
         .isEqualTo("INVALID_CURRENCY");

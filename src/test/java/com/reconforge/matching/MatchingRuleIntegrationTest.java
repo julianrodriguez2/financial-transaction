@@ -64,35 +64,54 @@ class MatchingRuleIntegrationTest {
     User admin = createUser(Role.ADMIN);
     String payload = rulePayload("default-" + UUID.randomUUID());
 
-    mockMvc.perform(get("/api/matching-rules").header("Authorization", bearer(analyst))).andExpect(status().isForbidden());
+    mockMvc
+        .perform(get("/api/matching-rules").header("Authorization", bearer(analyst)))
+        .andExpect(status().isForbidden());
     String created =
         mockMvc
-            .perform(post("/api/matching-rules").header("Authorization", bearer(admin)).contentType("application/json").content(payload))
+            .perform(
+                post("/api/matching-rules")
+                    .header("Authorization", bearer(admin))
+                    .contentType("application/json")
+                    .content(payload))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.ruleVersion").value(1))
             .andReturn()
             .getResponse()
             .getContentAsString();
-    UUID firstRuleId = UUID.fromString(JsonMapper.builder().build().readTree(created).path("id").asText());
+    UUID firstRuleId =
+        UUID.fromString(JsonMapper.builder().build().readTree(created).path("id").asText());
 
     mockMvc
-        .perform(patch("/api/matching-rules/{id}", firstRuleId).header("Authorization", bearer(admin)).contentType("application/json").content(payload))
+        .perform(
+            patch("/api/matching-rules/{id}", firstRuleId)
+                .header("Authorization", bearer(admin))
+                .contentType("application/json")
+                .content(payload))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.ruleVersion").value(2));
 
-    assertThat(matchingRuleRepository.findAllByEnabledTrueOrderByNameAsc()).singleElement().extracting(rule -> rule.getRuleVersion()).isEqualTo(2);
+    assertThat(matchingRuleRepository.findAllByEnabledTrueOrderByNameAsc())
+        .singleElement()
+        .extracting(rule -> rule.getRuleVersion())
+        .isEqualTo(2);
     assertThat(snapshotRepository.count()).isEqualTo(2);
-    assertThat(auditEventRepository.findAll()).extracting(event -> event.getEventType())
+    assertThat(auditEventRepository.findAll())
+        .extracting(event -> event.getEventType())
         .contains(AuditEventType.MATCHING_RULE_CREATED, AuditEventType.MATCHING_RULE_REVISED);
   }
 
   private User createUser(Role role) {
     return userRepository.saveAndFlush(
-        new User(role.name().toLowerCase() + "-" + UUID.randomUUID() + "@example.test", passwordEncoder.encode("Password!2026"), Set.of(role)));
+        new User(
+            role.name().toLowerCase() + "-" + UUID.randomUUID() + "@example.test",
+            passwordEncoder.encode("Password!2026"),
+            Set.of(role)));
   }
 
   private String bearer(User user) {
-    return "Bearer " + jwtService.issueToken(new CurrentUser(user.getId(), user.getEmail(), user.getRoles()));
+    return "Bearer "
+        + jwtService.issueToken(new CurrentUser(user.getId(), user.getEmail(), user.getRoles()));
   }
 
   private String rulePayload(String name) {
@@ -100,6 +119,7 @@ class MatchingRuleIntegrationTest {
         {"name":"%s","dateToleranceDays":2,"amountTolerance":0.5000,
         "idWeight":40.00,"referenceWeight":30.00,"amountWeight":20.00,
         "dateWeight":10.00,"probableThreshold":75.00}
-        """.formatted(name);
+        """
+        .formatted(name);
   }
 }

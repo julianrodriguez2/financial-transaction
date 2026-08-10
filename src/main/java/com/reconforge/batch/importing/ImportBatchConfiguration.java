@@ -8,8 +8,8 @@ import com.reconforge.transaction.infrastructure.TransactionRepository;
 import java.util.UUID;
 import org.springframework.batch.core.Job;
 import org.springframework.batch.core.Step;
-import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.configuration.annotation.JobScope;
+import org.springframework.batch.core.configuration.annotation.StepScope;
 import org.springframework.batch.core.job.builder.JobBuilder;
 import org.springframework.batch.core.repository.JobRepository;
 import org.springframework.batch.core.step.builder.StepBuilder;
@@ -25,7 +25,8 @@ import org.springframework.transaction.PlatformTransactionManager;
 public class ImportBatchConfiguration {
 
   @Bean
-  Job importCsvJob(JobRepository jobRepository, Step importCsvStep, ImportJobLifecycleService lifecycleService) {
+  Job importCsvJob(
+      JobRepository jobRepository, Step importCsvStep, ImportJobLifecycleService lifecycleService) {
     return new JobBuilder("importCsvJob", jobRepository)
         .listener(new ImportJobExecutionListener(lifecycleService))
         .start(importCsvStep)
@@ -73,7 +74,8 @@ public class ImportBatchConfiguration {
       TransactionNormalizer normalizer,
       @Value("#{jobParameters['importBatchId']}") String importBatchId,
       @Value("#{jobParameters['sourceType']}") String sourceType) {
-    return new TransactionItemProcessor(UUID.fromString(importBatchId), SourceType.valueOf(sourceType), normalizer);
+    return new TransactionItemProcessor(
+        UUID.fromString(importBatchId), SourceType.valueOf(sourceType), normalizer);
   }
 
   @Bean
@@ -84,6 +86,9 @@ public class ImportBatchConfiguration {
       ImportWriteFailureInjector failureInjector,
       @Value("#{jobParameters['importBatchId']}") String importBatchId) {
     return new ImportTransactionWriter(
-        UUID.fromString(importBatchId), transactionRepository, importBatchRepository, failureInjector);
+        UUID.fromString(importBatchId),
+        transactionRepository,
+        importBatchRepository,
+        failureInjector);
   }
 }

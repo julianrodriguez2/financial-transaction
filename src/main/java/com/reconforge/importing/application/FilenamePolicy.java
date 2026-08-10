@@ -25,7 +25,8 @@ public class FilenamePolicy {
     }
     String extension = extensionOf(originalFilename);
     if (!properties.allowedExtensions().contains(extension)) {
-      throw new UploadRejectedException("UNSUPPORTED_FILE_TYPE", "Only configured CSV file extensions are accepted.");
+      throw new UploadRejectedException(
+          "UNSUPPORTED_FILE_TYPE", "Only configured CSV file extensions are accepted.");
     }
     return extension;
   }

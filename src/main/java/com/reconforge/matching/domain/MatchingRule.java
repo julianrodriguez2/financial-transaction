@@ -78,14 +78,37 @@ public class MatchingRule {
     this.updatedAt = createdAt;
   }
 
-  public UUID getId() { return id; }
-  public UUID getRuleKey() { return ruleKey; }
-  public String getName() { return name; }
-  public int getRuleVersion() { return ruleVersion; }
-  public boolean isEnabled() { return enabled; }
-  public long getVersion() { return version; }
-  public Instant getCreatedAt() { return createdAt; }
-  public Instant getUpdatedAt() { return updatedAt; }
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getRuleKey() {
+    return ruleKey;
+  }
+
+  public String getName() {
+    return name;
+  }
+
+  public int getRuleVersion() {
+    return ruleVersion;
+  }
+
+  public boolean isEnabled() {
+    return enabled;
+  }
+
+  public long getVersion() {
+    return version;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
+
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
 
   public MatchingRuleConfig config() {
     return new MatchingRuleConfig(

@@ -63,7 +63,9 @@ public class ReconciliationJobService {
       throw new ReconciliationStateException("Matching rule snapshot does not exist.");
     }
     if (jobs.existsByInternalImportBatchIdAndExternalImportBatchIdAndStatusIn(
-        internalId, externalId, List.of(ReconciliationJobStatus.PENDING, ReconciliationJobStatus.RUNNING))) {
+        internalId,
+        externalId,
+        List.of(ReconciliationJobStatus.PENDING, ReconciliationJobStatus.RUNNING))) {
       throw new ReconciliationStateException(
           "An active reconciliation already exists for this import pair.");
     }

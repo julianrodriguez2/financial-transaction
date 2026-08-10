@@ -20,7 +20,9 @@ public class LocalUserSeeder implements ApplicationRunner {
   private final PasswordEncoder passwordEncoder;
 
   public LocalUserSeeder(
-      LocalSeedProperties properties, UserRepository userRepository, PasswordEncoder passwordEncoder) {
+      LocalSeedProperties properties,
+      UserRepository userRepository,
+      PasswordEncoder passwordEncoder) {
     this.properties = properties;
     this.userRepository = userRepository;
     this.passwordEncoder = passwordEncoder;

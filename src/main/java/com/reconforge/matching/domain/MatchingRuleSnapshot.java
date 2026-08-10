@@ -48,10 +48,27 @@ public class MatchingRuleSnapshot {
     this.createdAt = Instant.now();
   }
 
-  public UUID getId() { return id; }
-  public UUID getMatchingRuleId() { return matchingRuleId; }
-  public UUID getRuleKey() { return ruleKey; }
-  public int getRuleVersion() { return ruleVersion; }
-  public JsonNode getConfiguration() { return configuration; }
-  public Instant getCreatedAt() { return createdAt; }
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getMatchingRuleId() {
+    return matchingRuleId;
+  }
+
+  public UUID getRuleKey() {
+    return ruleKey;
+  }
+
+  public int getRuleVersion() {
+    return ruleVersion;
+  }
+
+  public JsonNode getConfiguration() {
+    return configuration;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 }

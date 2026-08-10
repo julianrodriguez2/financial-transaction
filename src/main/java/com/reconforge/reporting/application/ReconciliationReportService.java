@@ -89,8 +89,10 @@ public class ReconciliationReportService {
                   pageNumber++,
                   EXPORT_PAGE_SIZE,
                   Sort.by(Sort.Order.asc("createdAt"), Sort.Order.asc("id"))));
-      Map<UUID, Resolution> resolutionsByResult = resolutions(page.map(ReconciliationResult::getId).toList());
-      Map<UUID, Transaction> transactionsById = transactions(page.getContent(), resolutionsByResult);
+      Map<UUID, Resolution> resolutionsByResult =
+          resolutions(page.map(ReconciliationResult::getId).toList());
+      Map<UUID, Transaction> transactionsById =
+          transactions(page.getContent(), resolutionsByResult);
       for (ReconciliationResult result : page) {
         Resolution resolution = resolutionsByResult.get(result.getId());
         csv.writeRow(writer, CsvRow.from(result, resolution, transactionsById).values());
@@ -100,7 +102,8 @@ public class ReconciliationReportService {
   }
 
   ReconciliationSummary calculate(List<ReconciliationResult> rows) {
-    Map<UUID, Resolution> resolutionsByResult = resolutions(rows.stream().map(ReconciliationResult::getId).toList());
+    Map<UUID, Resolution> resolutionsByResult =
+        resolutions(rows.stream().map(ReconciliationResult::getId).toList());
     EnumMap<MatchingResultStatus, Long> counts = new EnumMap<>(MatchingResultStatus.class);
     for (MatchingResultStatus status : MatchingResultStatus.values()) {
       counts.put(status, 0L);
@@ -144,7 +147,9 @@ public class ReconciliationReportService {
       return Map.of();
     }
     return resolutions.findAllByReconciliationResultIdIn(resultIds).stream()
-        .collect(java.util.stream.Collectors.toMap(Resolution::getReconciliationResultId, Function.identity()));
+        .collect(
+            java.util.stream.Collectors.toMap(
+                Resolution::getReconciliationResultId, Function.identity()));
   }
 
   private Map<UUID, Transaction> transactions(

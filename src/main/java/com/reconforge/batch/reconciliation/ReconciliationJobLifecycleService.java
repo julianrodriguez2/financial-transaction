@@ -24,7 +24,9 @@ public class ReconciliationJobLifecycleService {
   private final AuditService audit;
 
   public ReconciliationJobLifecycleService(
-      ReconciliationJobRepository jobs, ReconciliationResultRepository results, AuditService audit) {
+      ReconciliationJobRepository jobs,
+      ReconciliationResultRepository results,
+      AuditService audit) {
     this.jobs = jobs;
     this.results = results;
     this.audit = audit;
@@ -84,7 +86,9 @@ public class ReconciliationJobLifecycleService {
     long invalid = count(rows, MatchingResultStatus.INVALID);
     BigDecimal difference =
         rows.stream()
-            .map(row -> row.getAmountDifference() == null ? BigDecimal.ZERO : row.getAmountDifference())
+            .map(
+                row ->
+                    row.getAmountDifference() == null ? BigDecimal.ZERO : row.getAmountDifference())
             .reduce(BigDecimal.ZERO, BigDecimal::add)
             .setScale(4);
     job.complete(

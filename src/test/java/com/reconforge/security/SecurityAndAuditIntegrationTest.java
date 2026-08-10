@@ -131,7 +131,12 @@ class SecurityAndAuditIntegrationTest {
   @Test
   void adminCanReadPaginatedAuditEvents() throws Exception {
     User admin = createUser("admin", Role.ADMIN, "Password!2026");
-    auditService.record(AuditEventType.LOGIN_SUCCEEDED, admin.getId(), "USER", admin.getId(), Map.of("outcome", "success"));
+    auditService.record(
+        AuditEventType.LOGIN_SUCCEEDED,
+        admin.getId(),
+        "USER",
+        admin.getId(),
+        Map.of("outcome", "success"));
 
     mockMvc
         .perform(get("/api/audit-events?size=1").header("Authorization", bearerToken(admin)))
@@ -143,7 +148,9 @@ class SecurityAndAuditIntegrationTest {
   @Test
   void loginSuccessAndFailureAreAuditedWithoutCredentialData() throws Exception {
     User user = createUser("login", Role.ANALYST, "Password!2026");
-    String request = objectMapper.writeValueAsString(Map.of("email", user.getEmail(), "password", "Password!2026"));
+    String request =
+        objectMapper.writeValueAsString(
+            Map.of("email", user.getEmail(), "password", "Password!2026"));
 
     mockMvc
         .perform(post("/api/auth/login").contentType("application/json").content(request))
@@ -156,7 +163,9 @@ class SecurityAndAuditIntegrationTest {
             post("/api/auth/login")
                 .header("X-Request-ID", "login-failure-1")
                 .contentType("application/json")
-                .content(objectMapper.writeValueAsString(Map.of("email", user.getEmail(), "password", "wrong"))))
+                .content(
+                    objectMapper.writeValueAsString(
+                        Map.of("email", user.getEmail(), "password", "wrong"))))
         .andExpect(status().isUnauthorized())
         .andExpect(jsonPath("$.detail").value("Invalid email or password."));
 
@@ -174,10 +183,12 @@ class SecurityAndAuditIntegrationTest {
   @Test
   void rejectsDuplicateNormalizedEmailsInPostgres() {
     String email = "duplicate-" + java.util.UUID.randomUUID() + "@example.test";
-    userRepository.saveAndFlush(new User(email, passwordEncoder.encode("Password!2026"), Set.of(Role.ADMIN)));
+    userRepository.saveAndFlush(
+        new User(email, passwordEncoder.encode("Password!2026"), Set.of(Role.ADMIN)));
 
     User duplicate =
-        new User(email.toUpperCase(), passwordEncoder.encode("Password!2026"), Set.of(Role.ANALYST));
+        new User(
+            email.toUpperCase(), passwordEncoder.encode("Password!2026"), Set.of(Role.ANALYST));
 
     assertThatThrownBy(() -> userRepository.saveAndFlush(duplicate))
         .isInstanceOf(DataIntegrityViolationException.class);
@@ -186,7 +197,8 @@ class SecurityAndAuditIntegrationTest {
   @Test
   void auditEventsCannotBeUpdatedOrDeletedThroughTheDatabaseOrApplication() throws Exception {
     User admin = createUser("append-only", Role.ADMIN, "Password!2026");
-    auditService.record(AuditEventType.LOGIN_SUCCEEDED, admin.getId(), "USER", admin.getId(), Map.of());
+    auditService.record(
+        AuditEventType.LOGIN_SUCCEEDED, admin.getId(), "USER", admin.getId(), Map.of());
     var event = auditEventRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).getFirst();
 
     assertThatThrownBy(
@@ -202,10 +214,12 @@ class SecurityAndAuditIntegrationTest {
 
   private User createUser(String localPart, Role role, String password) {
     String email = localPart + "-" + java.util.UUID.randomUUID() + "@example.test";
-    return userRepository.saveAndFlush(new User(email, passwordEncoder.encode(password), Set.of(role)));
+    return userRepository.saveAndFlush(
+        new User(email, passwordEncoder.encode(password), Set.of(role)));
   }
 
   private String bearerToken(User user) {
-    return "Bearer " + jwtService.issueToken(new CurrentUser(user.getId(), user.getEmail(), user.getRoles()));
+    return "Bearer "
+        + jwtService.issueToken(new CurrentUser(user.getId(), user.getEmail(), user.getRoles()));
   }
 }

@@ -64,12 +64,15 @@ public class ReconciliationDecisionReader implements ItemStreamReader<Reconcilia
         Stream.concat(internal.stream(), external.stream())
             .collect(Collectors.toMap(Transaction::getId, transaction -> transaction));
     decisions =
-        engine.evaluate(internal.stream().map(this::view).toList(), external.stream().map(this::view).toList(), config)
+        engine
+            .evaluate(
+                internal.stream().map(this::view).toList(),
+                external.stream().map(this::view).toList(),
+                config)
             .stream()
             .map(
                 decision ->
-                    new ReconciliationEnvelope(
-                        decision, difference(decision, transactionsById)))
+                    new ReconciliationEnvelope(decision, difference(decision, transactionsById)))
             .toList();
   }
 

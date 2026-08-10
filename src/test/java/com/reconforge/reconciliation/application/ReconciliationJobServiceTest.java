@@ -23,7 +23,19 @@ class ReconciliationJobServiceTest {
     when(internal.getStatus()).thenReturn(ImportBatchStatus.FAILED);
     UUID internalId = UUID.randomUUID();
     when(imports.findById(internalId)).thenReturn(Optional.of(internal));
-    ReconciliationJobService service = new ReconciliationJobService(mock(ReconciliationJobRepository.class), imports, mock(MatchingRuleSnapshotRepository.class), mock(com.reconforge.batch.reconciliation.ReconciliationJobLifecycleService.class), mock(org.springframework.batch.core.launch.JobLauncher.class), mock(org.springframework.batch.core.Job.class), mock(com.reconforge.audit.application.AuditService.class));
-    assertThatThrownBy(() -> service.createAndLaunch(internalId, UUID.randomUUID(), UUID.randomUUID(), false, null)).isInstanceOf(ReconciliationStateException.class);
+    ReconciliationJobService service =
+        new ReconciliationJobService(
+            mock(ReconciliationJobRepository.class),
+            imports,
+            mock(MatchingRuleSnapshotRepository.class),
+            mock(com.reconforge.batch.reconciliation.ReconciliationJobLifecycleService.class),
+            mock(org.springframework.batch.core.launch.JobLauncher.class),
+            mock(org.springframework.batch.core.Job.class),
+            mock(com.reconforge.audit.application.AuditService.class));
+    assertThatThrownBy(
+            () ->
+                service.createAndLaunch(
+                    internalId, UUID.randomUUID(), UUID.randomUUID(), false, null))
+        .isInstanceOf(ReconciliationStateException.class);
   }
 }

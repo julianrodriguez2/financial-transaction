@@ -48,11 +48,7 @@ public class ColumnMapping {
   protected ColumnMapping() {}
 
   public ColumnMapping(
-      UUID id,
-      String name,
-      SourceType sourceType,
-      int mappingVersion,
-      JsonNode requiredHeaders) {
+      UUID id, String name, SourceType sourceType, int mappingVersion, JsonNode requiredHeaders) {
     this.id = id;
     this.name = name;
     this.sourceType = sourceType;

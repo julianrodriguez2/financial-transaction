@@ -40,7 +40,10 @@ public class AuditMetadataSanitizer {
     metadata.entrySet().stream()
         .sorted(Map.Entry.comparingByKey())
         .limit(MAX_FIELDS)
-        .forEach(entry -> sanitized.set(safeKey(entry.getKey()), sanitizeValue(entry.getKey(), entry.getValue())));
+        .forEach(
+            entry ->
+                sanitized.set(
+                    safeKey(entry.getKey()), sanitizeValue(entry.getKey(), entry.getValue())));
     return sanitized;
   }
 

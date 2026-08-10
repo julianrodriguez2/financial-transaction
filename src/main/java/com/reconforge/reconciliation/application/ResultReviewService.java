@@ -18,7 +18,6 @@ import com.reconforge.security.CurrentUser;
 import com.reconforge.transaction.domain.Transaction;
 import com.reconforge.transaction.domain.TransactionProcessingStatus;
 import com.reconforge.transaction.infrastructure.TransactionRepository;
-import java.util.Collection;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
@@ -63,16 +62,23 @@ public class ResultReviewService {
     Specification<ReconciliationResult> specification = Specification.where(null);
     if (reconciliationJobId != null) {
       specification =
-          specification.and((root, query, builder) -> builder.equal(root.get("reconciliationJobId"), reconciliationJobId));
+          specification.and(
+              (root, query, builder) ->
+                  builder.equal(root.get("reconciliationJobId"), reconciliationJobId));
     }
     if (originalStatus != null) {
       specification =
-          specification.and((root, query, builder) -> builder.equal(root.get("status"), originalStatus));
+          specification.and(
+              (root, query, builder) -> builder.equal(root.get("status"), originalStatus));
     }
     Page<ReconciliationResult> page = results.findAll(specification, pageable);
     Map<UUID, Resolution> resolutionByResultId =
-        resolutions.findAllByReconciliationResultIdIn(page.map(ReconciliationResult::getId).toList()).stream()
-            .collect(java.util.stream.Collectors.toMap(Resolution::getReconciliationResultId, Function.identity()));
+        resolutions
+            .findAllByReconciliationResultIdIn(page.map(ReconciliationResult::getId).toList())
+            .stream()
+            .collect(
+                java.util.stream.Collectors.toMap(
+                    Resolution::getReconciliationResultId, Function.identity()));
     return page.map(result -> ResultSummary.from(result, resolutionByResultId.get(result.getId())));
   }
 
@@ -95,21 +101,34 @@ public class ResultReviewService {
       CurrentUser actor) {
     ReconciliationResult result = getResult(resultId);
     assertReviewable(result);
-    if (expectedVersion != 0 || resolutions.findByReconciliationResultIdForUpdate(resultId).isPresent()) {
-      throw new ResolutionStateException("This result has already been reviewed; refresh and try again.");
+    if (expectedVersion != 0
+        || resolutions.findByReconciliationResultIdForUpdate(resultId).isPresent()) {
+      throw new ResolutionStateException(
+          "This result has already been reviewed; refresh and try again.");
     }
 
     ReconciliationJob job =
         jobs.findById(result.getReconciliationJobId())
-            .orElseThrow(() -> new ResolutionStateException("The reconciliation job no longer exists."));
-    Transaction internal = validateTransaction(internalTransactionId, job.getInternalImportBatchId(), SourceType.INTERNAL);
-    Transaction external = validateTransaction(externalTransactionId, job.getExternalImportBatchId(), SourceType.EXTERNAL);
+            .orElseThrow(
+                () -> new ResolutionStateException("The reconciliation job no longer exists."));
+    Transaction internal =
+        validateTransaction(
+            internalTransactionId, job.getInternalImportBatchId(), SourceType.INTERNAL);
+    Transaction external =
+        validateTransaction(
+            externalTransactionId, job.getExternalImportBatchId(), SourceType.EXTERNAL);
     if (!internal.getCurrency().equals(external.getCurrency())) {
-      throw new ResolutionStateException("Manual links must use transactions in the same currency.");
+      throw new ResolutionStateException(
+          "Manual links must use transactions in the same currency.");
     }
 
     Resolution resolution =
-        Resolution.manualLink(resultId, job.getId(), internalTransactionId, externalTransactionId, normalizedNote(note));
+        Resolution.manualLink(
+            resultId,
+            job.getId(),
+            internalTransactionId,
+            externalTransactionId,
+            normalizedNote(note));
     try {
       resolution = resolutions.saveAndFlush(resolution);
     } catch (DataIntegrityViolationException exception) {
@@ -139,12 +158,14 @@ public class ResultReviewService {
   public ResultDetail resolve(UUID resultId, String note, long expectedVersion, CurrentUser actor) {
     ReconciliationResult result = getResult(resultId);
     assertReviewable(result);
-    Resolution resolution = resolutions.findByReconciliationResultIdForUpdate(resultId).orElse(null);
+    Resolution resolution =
+        resolutions.findByReconciliationResultIdForUpdate(resultId).orElse(null);
     if (resolution == null) {
       if (expectedVersion != 0) {
         throw new ResolutionStateException("This result changed; refresh and try again.");
       }
-      resolution = Resolution.resolve(resultId, result.getReconciliationJobId(), normalizedNote(note));
+      resolution =
+          Resolution.resolve(resultId, result.getReconciliationJobId(), normalizedNote(note));
     } else {
       assertExpectedVersion(resolution, expectedVersion);
       if (resolution.getStatus() != ResolutionStatus.MANUALLY_LINKED) {
@@ -188,13 +209,18 @@ public class ResultReviewService {
     return results.findById(id).orElseThrow(() -> new ReconciliationResultNotFoundException(id));
   }
 
-  private Transaction validateTransaction(UUID id, UUID expectedImportBatchId, SourceType expectedSource) {
+  private Transaction validateTransaction(
+      UUID id, UUID expectedImportBatchId, SourceType expectedSource) {
     Transaction transaction =
-        transactions.findById(id).orElseThrow(() -> new ResolutionStateException("Selected transaction does not exist."));
+        transactions
+            .findById(id)
+            .orElseThrow(
+                () -> new ResolutionStateException("Selected transaction does not exist."));
     if (transaction.getSourceType() != expectedSource
         || !transaction.getImportBatchId().equals(expectedImportBatchId)
         || transaction.getProcessingStatus() != TransactionProcessingStatus.IMPORTED) {
-      throw new ResolutionStateException("Selected transaction is not valid for this reconciliation side.");
+      throw new ResolutionStateException(
+          "Selected transaction is not valid for this reconciliation side.");
     }
     return transaction;
   }
@@ -203,7 +229,8 @@ public class ResultReviewService {
     if (result.getStatus() == MatchingResultStatus.MATCHED
         || result.getStatus() == MatchingResultStatus.INVALID
         || result.getStatus() == MatchingResultStatus.RESOLVED) {
-      throw new ResolutionStateException("Only non-invalid reconciliation exceptions can be reviewed.");
+      throw new ResolutionStateException(
+          "Only non-invalid reconciliation exceptions can be reviewed.");
     }
   }
 
@@ -231,7 +258,10 @@ public class ResultReviewService {
             ? resolution.getManualExternalTransactionId()
             : result.getExternalTransactionId();
     return new ResultDetail(
-        ResultSummary.from(result, resolution), side(internalId), side(externalId), result.getExplanation());
+        ResultSummary.from(result, resolution),
+        side(internalId),
+        side(externalId),
+        result.getExplanation());
   }
 
   private TransactionSide side(UUID transactionId) {
@@ -239,7 +269,9 @@ public class ResultReviewService {
       return null;
     }
     Transaction transaction =
-        transactions.findById(transactionId).orElseThrow(() -> new ResolutionStateException("Result transaction is missing."));
+        transactions
+            .findById(transactionId)
+            .orElseThrow(() -> new ResolutionStateException("Result transaction is missing."));
     return TransactionSide.from(transaction);
   }
 

@@ -24,7 +24,8 @@ import org.springframework.stereotype.Component;
 public class DeterministicMatchingEngine {
 
   private static final BigDecimal ONE_HUNDRED = new BigDecimal("100.00");
-  private static final Comparator<MatchTransaction> BY_ID = Comparator.comparing(value -> value.id().toString());
+  private static final Comparator<MatchTransaction> BY_ID =
+      Comparator.comparing(value -> value.id().toString());
 
   public List<MatchingDecision> evaluate(
       Collection<MatchTransaction> internalTransactions,
@@ -41,7 +42,13 @@ public class DeterministicMatchingEngine {
     excludeDuplicates(external, false, decisions, unavailable);
 
     List<Candidate> exactCandidates = exactCandidates(internal, external, unavailable);
-    resolveOneToOne(exactCandidates, MatchingResultStatus.MATCHED, decisions, unavailable, rule, "EXACT_ONE_TO_ONE");
+    resolveOneToOne(
+        exactCandidates,
+        MatchingResultStatus.MATCHED,
+        decisions,
+        unavailable,
+        rule,
+        "EXACT_ONE_TO_ONE");
     excludeAmbiguous(exactCandidates, decisions, unavailable, "AMBIGUOUS_EXACT_CANDIDATES");
 
     List<Candidate> probableCandidates = probableCandidates(internal, external, unavailable, rule);
@@ -89,10 +96,14 @@ public class DeterministicMatchingEngine {
         .sorted(
             Comparator.comparing(
                     (MatchingDecision decision) ->
-                        decision.internalTransactionId() == null ? "~" : decision.internalTransactionId().toString())
+                        decision.internalTransactionId() == null
+                            ? "~"
+                            : decision.internalTransactionId().toString())
                 .thenComparing(
                     decision ->
-                        decision.externalTransactionId() == null ? "~" : decision.externalTransactionId().toString())
+                        decision.externalTransactionId() == null
+                            ? "~"
+                            : decision.externalTransactionId().toString())
                 .thenComparing(decision -> decision.status().name()))
         .toList();
   }
@@ -131,7 +142,12 @@ public class DeterministicMatchingEngine {
                 !unavailable.contains(transaction.id())
                     && transaction.duplicateFingerprint() != null
                     && !transaction.duplicateFingerprint().isBlank())
-        .forEach(transaction -> byFingerprint.computeIfAbsent(transaction.duplicateFingerprint(), ignored -> new ArrayList<>()).add(transaction));
+        .forEach(
+            transaction ->
+                byFingerprint
+                    .computeIfAbsent(
+                        transaction.duplicateFingerprint(), ignored -> new ArrayList<>())
+                    .add(transaction));
     byFingerprint.values().stream()
         .filter(group -> group.size() > 1)
         .flatMap(Collection::stream)
@@ -161,7 +177,9 @@ public class DeterministicMatchingEngine {
             && sameCurrency(left, right)
             && left.externalTransactionId().equals(right.externalTransactionId())
             && left.amount().compareTo(right.amount()) == 0) {
-          candidates.add(new Candidate(left, right, ONE_HUNDRED, exactComponents(), "Exact ID and amount match."));
+          candidates.add(
+              new Candidate(
+                  left, right, ONE_HUNDRED, exactComponents(), "Exact ID and amount match."));
         }
       }
     }
@@ -176,7 +194,9 @@ public class DeterministicMatchingEngine {
     List<Candidate> candidates = new ArrayList<>();
     for (MatchTransaction left : internal) {
       for (MatchTransaction right : external) {
-        if (unavailable.contains(left.id()) || unavailable.contains(right.id()) || !sameCurrency(left, right)) {
+        if (unavailable.contains(left.id())
+            || unavailable.contains(right.id())
+            || !sameCurrency(left, right)) {
           continue;
         }
         if (!left.externalTransactionId().equals(right.externalTransactionId())
@@ -184,8 +204,12 @@ public class DeterministicMatchingEngine {
           continue;
         }
         List<ScoreComponent> components = score(left, right, rule);
-        BigDecimal confidence = components.stream().map(ScoreComponent::awardedPoints).reduce(BigDecimal.ZERO, BigDecimal::add);
-        candidates.add(new Candidate(left, right, confidence, components, "Weighted candidate score."));
+        BigDecimal confidence =
+            components.stream()
+                .map(ScoreComponent::awardedPoints)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        candidates.add(
+            new Candidate(left, right, confidence, components, "Weighted candidate score."));
       }
     }
     return candidates;
@@ -268,7 +292,8 @@ public class DeterministicMatchingEngine {
     Map<UUID, Long> degrees = new HashMap<>();
     candidates.forEach(
         candidate ->
-            degrees.merge(internal ? candidate.internal().id() : candidate.external().id(), 1L, Long::sum));
+            degrees.merge(
+                internal ? candidate.internal().id() : candidate.external().id(), 1L, Long::sum));
     return degrees;
   }
 
@@ -277,16 +302,32 @@ public class DeterministicMatchingEngine {
     boolean sameId = internal.externalTransactionId().equals(external.externalTransactionId());
     boolean sameReference = internal.normalizedReference().equals(external.normalizedReference());
     BigDecimal amountDifference = internal.amount().subtract(external.amount()).abs();
-    long dateDifference = Math.abs(ChronoUnit.DAYS.between(internal.transactionDate(), external.transactionDate()));
+    long dateDifference =
+        Math.abs(ChronoUnit.DAYS.between(internal.transactionDate(), external.transactionDate()));
     return List.of(
-        component("EXTERNAL_ID", rule.idWeight(), sameId ? BigDecimal.ONE : BigDecimal.ZERO, sameId),
-        component("REFERENCE", rule.referenceWeight(), sameReference ? BigDecimal.ONE : BigDecimal.ZERO, sameReference),
-        component("AMOUNT", rule.amountWeight(), closeness(amountDifference, rule.amountTolerance()), amountDifference.compareTo(rule.amountTolerance()) <= 0),
-        component("DATE", rule.dateWeight(), closeness(dateDifference, rule.dateToleranceDays()), dateDifference <= rule.dateToleranceDays()));
+        component(
+            "EXTERNAL_ID", rule.idWeight(), sameId ? BigDecimal.ONE : BigDecimal.ZERO, sameId),
+        component(
+            "REFERENCE",
+            rule.referenceWeight(),
+            sameReference ? BigDecimal.ONE : BigDecimal.ZERO,
+            sameReference),
+        component(
+            "AMOUNT",
+            rule.amountWeight(),
+            closeness(amountDifference, rule.amountTolerance()),
+            amountDifference.compareTo(rule.amountTolerance()) <= 0),
+        component(
+            "DATE",
+            rule.dateWeight(),
+            closeness(dateDifference, rule.dateToleranceDays()),
+            dateDifference <= rule.dateToleranceDays()));
   }
 
-  private ScoreComponent component(String criterion, BigDecimal weight, BigDecimal factor, boolean matched) {
-    return new ScoreComponent(criterion, weight.multiply(factor).setScale(2, RoundingMode.HALF_UP), matched);
+  private ScoreComponent component(
+      String criterion, BigDecimal weight, BigDecimal factor, boolean matched) {
+    return new ScoreComponent(
+        criterion, weight.multiply(factor).setScale(2, RoundingMode.HALF_UP), matched);
   }
 
   private BigDecimal closeness(BigDecimal difference, BigDecimal tolerance) {
@@ -306,7 +347,9 @@ public class DeterministicMatchingEngine {
     if (tolerance == 0 || difference > tolerance) {
       return BigDecimal.ZERO;
     }
-    return BigDecimal.ONE.subtract(BigDecimal.valueOf(difference).divide(BigDecimal.valueOf(tolerance), 8, RoundingMode.HALF_UP));
+    return BigDecimal.ONE.subtract(
+        BigDecimal.valueOf(difference)
+            .divide(BigDecimal.valueOf(tolerance), 8, RoundingMode.HALF_UP));
   }
 
   private boolean sameCurrency(MatchTransaction internal, MatchTransaction external) {
@@ -325,7 +368,12 @@ public class DeterministicMatchingEngine {
       String precedence,
       List<ScoreComponent> components,
       String reason) {
-    return new MatchingDecision(status, internalId, externalId, confidence, new MatchingExplanation(precedence, components, reason));
+    return new MatchingDecision(
+        status,
+        internalId,
+        externalId,
+        confidence,
+        new MatchingExplanation(precedence, components, reason));
   }
 
   private record Candidate(

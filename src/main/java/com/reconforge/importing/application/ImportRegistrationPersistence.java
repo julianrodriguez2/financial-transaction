@@ -52,7 +52,9 @@ public class ImportRegistrationPersistence {
 
   @Transactional(propagation = Propagation.REQUIRES_NEW)
   public void remove(UUID importBatchId) {
-    importedFileRepository.findByImportBatchId(importBatchId).ifPresent(importedFileRepository::delete);
+    importedFileRepository
+        .findByImportBatchId(importBatchId)
+        .ifPresent(importedFileRepository::delete);
     importBatchRepository.deleteById(importBatchId);
   }
 

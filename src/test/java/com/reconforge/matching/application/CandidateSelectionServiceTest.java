@@ -19,9 +19,12 @@ class CandidateSelectionServiceTest {
   void delegatesToCandidateRepositoryThenFiltersCrossCurrencyAndOrdersById() {
     MatchingCandidateRepository repository = Mockito.mock(MatchingCandidateRepository.class);
     CandidateSelectionService service = new CandidateSelectionService(repository);
-    MatchTransaction internal = transaction(UUID.fromString("00000000-0000-0000-0000-000000000002"), "USD", true);
-    MatchTransaction eur = transaction(UUID.fromString("00000000-0000-0000-0000-000000000001"), "EUR", true);
-    MatchTransaction usd = transaction(UUID.fromString("00000000-0000-0000-0000-000000000003"), "USD", true);
+    MatchTransaction internal =
+        transaction(UUID.fromString("00000000-0000-0000-0000-000000000002"), "USD", true);
+    MatchTransaction eur =
+        transaction(UUID.fromString("00000000-0000-0000-0000-000000000001"), "EUR", true);
+    MatchTransaction usd =
+        transaction(UUID.fromString("00000000-0000-0000-0000-000000000003"), "USD", true);
     MatchingRuleConfig rule = rule();
     when(repository.findExternalCandidates(internal, rule)).thenReturn(List.of(usd, eur));
 
@@ -30,10 +33,25 @@ class CandidateSelectionServiceTest {
   }
 
   private MatchingRuleConfig rule() {
-    return new MatchingRuleConfig(1, new BigDecimal("0.0100"), new BigDecimal("25.00"), new BigDecimal("25.00"), new BigDecimal("25.00"), new BigDecimal("25.00"), new BigDecimal("75.00"));
+    return new MatchingRuleConfig(
+        1,
+        new BigDecimal("0.0100"),
+        new BigDecimal("25.00"),
+        new BigDecimal("25.00"),
+        new BigDecimal("25.00"),
+        new BigDecimal("25.00"),
+        new BigDecimal("75.00"));
   }
 
   private MatchTransaction transaction(UUID id, String currency, boolean valid) {
-    return new MatchTransaction(id, "ID", LocalDate.of(2026, 8, 5), new BigDecimal("10.0000"), currency, "REF", "fingerprint-" + id, valid);
+    return new MatchTransaction(
+        id,
+        "ID",
+        LocalDate.of(2026, 8, 5),
+        new BigDecimal("10.0000"),
+        currency,
+        "REF",
+        "fingerprint-" + id,
+        valid);
   }
 }

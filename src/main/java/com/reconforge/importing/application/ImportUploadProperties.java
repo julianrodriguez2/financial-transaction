@@ -19,6 +19,7 @@ public record ImportUploadProperties(
     @NotNull Charset acceptedCharset) {
 
   public ImportUploadProperties {
-    allowedExtensions = allowedExtensions.stream().map(value -> value.toLowerCase(Locale.ROOT)).toList();
+    allowedExtensions =
+        allowedExtensions.stream().map(value -> value.toLowerCase(Locale.ROOT)).toList();
   }
 }

@@ -19,6 +19,7 @@ public class CurrentUserProvider {
   }
 
   public CurrentUser requireCurrentUser() {
-    return currentUser().orElseThrow(() -> new IllegalStateException("No authenticated user is available."));
+    return currentUser()
+        .orElseThrow(() -> new IllegalStateException("No authenticated user is available."));
   }
 }

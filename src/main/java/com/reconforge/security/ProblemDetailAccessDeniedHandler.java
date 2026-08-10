@@ -25,6 +25,9 @@ public class ProblemDetailAccessDeniedHandler implements AccessDeniedHandler {
       AccessDeniedException accessDeniedException)
       throws IOException {
     authenticationEntryPoint.writeProblem(
-        response, request, HttpStatus.FORBIDDEN, "You do not have permission to perform this action.");
+        response,
+        request,
+        HttpStatus.FORBIDDEN,
+        "You do not have permission to perform this action.");
   }
 }

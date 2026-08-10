@@ -1,8 +1,8 @@
 package com.reconforge.importing.application;
 
+import com.reconforge.importing.domain.ColumnMapping;
 import com.reconforge.importing.domain.ImportBatch;
 import com.reconforge.importing.domain.ImportedFile;
-import com.reconforge.importing.domain.ColumnMapping;
 import com.reconforge.importing.infrastructure.ColumnMappingRepository;
 import com.reconforge.importing.infrastructure.ImportBatchRepository;
 import com.reconforge.importing.infrastructure.ImportedFileRepository;
@@ -35,18 +35,23 @@ public class ImportQueryService {
 
   @PreAuthorize("hasAnyRole('ADMIN', 'ANALYST')")
   public ImportView findById(UUID importId) {
-    return importBatchRepository.findById(importId).map(this::view).orElseThrow(() -> new ImportNotFoundException(importId));
+    return importBatchRepository
+        .findById(importId)
+        .map(this::view)
+        .orElseThrow(() -> new ImportNotFoundException(importId));
   }
 
   private ImportView view(ImportBatch batch) {
     ImportedFile file =
         importedFileRepository
             .findByImportBatchId(batch.getId())
-            .orElseThrow(() -> new IllegalStateException("Import batch has no imported-file metadata."));
+            .orElseThrow(
+                () -> new IllegalStateException("Import batch has no imported-file metadata."));
     ColumnMapping mapping =
         columnMappingRepository
             .findById(batch.getColumnMappingId())
-            .orElseThrow(() -> new IllegalStateException("Import batch has no column-mapping metadata."));
+            .orElseThrow(
+                () -> new IllegalStateException("Import batch has no column-mapping metadata."));
     return new ImportView(batch, file, mapping);
   }
 

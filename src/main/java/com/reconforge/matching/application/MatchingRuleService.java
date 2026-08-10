@@ -44,7 +44,8 @@ public class MatchingRuleService {
   @PreAuthorize("hasRole('ADMIN')")
   @Transactional
   public RuleVersion create(String name, MatchingRuleConfig config, CurrentUser currentUser) {
-    MatchingRule rule = matchingRuleRepository.save(new MatchingRule(UUID.randomUUID(), name.trim(), 1, config));
+    MatchingRule rule =
+        matchingRuleRepository.save(new MatchingRule(UUID.randomUUID(), name.trim(), 1, config));
     MatchingRuleSnapshot snapshot =
         snapshotRepository.save(new MatchingRuleSnapshot(rule, objectMapper.valueToTree(config)));
     auditService.record(
@@ -58,9 +59,12 @@ public class MatchingRuleService {
 
   @PreAuthorize("hasRole('ADMIN')")
   @Transactional
-  public RuleVersion revise(UUID id, String name, MatchingRuleConfig config, CurrentUser currentUser) {
+  public RuleVersion revise(
+      UUID id, String name, MatchingRuleConfig config, CurrentUser currentUser) {
     MatchingRule current =
-        matchingRuleRepository.findByIdForUpdate(id).orElseThrow(() -> new MatchingRuleNotFoundException(id));
+        matchingRuleRepository
+            .findByIdForUpdate(id)
+            .orElseThrow(() -> new MatchingRuleNotFoundException(id));
     if (!current.isEnabled()) {
       throw new MatchingRuleStateException("Only the active rule version can be revised.");
     }
@@ -68,9 +72,11 @@ public class MatchingRuleService {
     matchingRuleRepository.saveAndFlush(current);
     MatchingRule revised =
         matchingRuleRepository.save(
-            new MatchingRule(current.getRuleKey(), name.trim(), current.getRuleVersion() + 1, config));
+            new MatchingRule(
+                current.getRuleKey(), name.trim(), current.getRuleVersion() + 1, config));
     MatchingRuleSnapshot snapshot =
-        snapshotRepository.save(new MatchingRuleSnapshot(revised, objectMapper.valueToTree(config)));
+        snapshotRepository.save(
+            new MatchingRuleSnapshot(revised, objectMapper.valueToTree(config)));
     auditService.record(
         AuditEventType.MATCHING_RULE_REVISED,
         currentUser.id(),

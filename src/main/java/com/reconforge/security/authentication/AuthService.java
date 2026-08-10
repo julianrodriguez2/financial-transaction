@@ -41,15 +41,26 @@ public class AuthService {
   public LoginResult login(String email, String password) {
     String normalizedEmail = User.normalizeEmail(email);
     User user = userRepository.findByEmailNormalized(normalizedEmail).orElse(null);
-    if (user == null || !user.isEnabled() || !passwordEncoder.matches(password, user.getPasswordHash())) {
+    if (user == null
+        || !user.isEnabled()
+        || !passwordEncoder.matches(password, user.getPasswordHash())) {
       auditService.record(
-          AuditEventType.LOGIN_FAILED, null, "AUTHENTICATION", null, Map.of("email", normalizedEmail));
+          AuditEventType.LOGIN_FAILED,
+          null,
+          "AUTHENTICATION",
+          null,
+          Map.of("email", normalizedEmail));
       throw new InvalidCredentialsException();
     }
 
-    CurrentUser currentUser = new CurrentUser(user.getId(), user.getEmailNormalized(), user.getRoles());
+    CurrentUser currentUser =
+        new CurrentUser(user.getId(), user.getEmailNormalized(), user.getRoles());
     auditService.record(
-        AuditEventType.LOGIN_SUCCEEDED, user.getId(), "USER", user.getId(), Map.of("outcome", "success"));
+        AuditEventType.LOGIN_SUCCEEDED,
+        user.getId(),
+        "USER",
+        user.getId(),
+        Map.of("outcome", "success"));
     Instant expiresAt = clock.instant().plus(jwtProperties.accessTokenTtl());
     return new LoginResult(jwtService.issueToken(currentUser), expiresAt, currentUser);
   }

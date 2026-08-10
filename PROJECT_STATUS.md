@@ -82,17 +82,20 @@ Do not use either sample credential or JWT key outside disposable local use.
 
 - PRD, implementation plan, project status, and the Phase 1-8 repository
   modules/tests were reviewed before Phase 9 changes.
-- `git diff --check`: passed after the final Phase 9 edits. Spotless remains
-  pending because Maven stops at the Java 21 Enforcer gate.
+- `git diff --check`: passed after the final Phase 9 edits. Spotless also
+  passes with Java 21 selected.
 - `docker compose config --quiet`: passed with the safe local environment
   variables supplied for interpolation.
 - `docker compose up --build -d`: executed and failed before a build/start.
   Docker Desktop's `dockerDesktopLinuxEngine` named pipe is unavailable.
-- Windows-equivalent `mvnw.cmd clean verify` was executed with isolated Maven
-  caches. Maven downloaded the newly configured Failsafe plugin, then failed
-  at Enforcer because detected Java is `1.8.0_271`, outside required `[21,22)`.
-  Compilation, Spotless, unit tests, Failsafe/Testcontainers tests, packaging,
-  JaCoCo, and the optional security scan consequently did not run.
+- On 2026-08-10, after Java 21 was selected, `mvnw.cmd compile` passed after
+  correcting the Jackson customizer import. The Docker-free
+  `mvnw.cmd clean verify -Pfast` then passed formatting, compilation, 39 unit
+  tests, packaging, and JaCoCo.
+- A Docker-enabled `mvnw.cmd clean verify` was attempted. It compiled and
+  packaged successfully, but all nine Testcontainers integration tests failed
+  because no Docker daemon was reachable; no application-level integration
+  assertion failed.
 - The health wait and documented end-to-end demo could not run because the
   application never started. `docker compose down -v` was nevertheless
   attempted and failed against the same unavailable Docker engine; no local
@@ -102,8 +105,8 @@ Do not use either sample credential or JWT key outside disposable local use.
 
 ## Known limitations and remaining manual deployment steps
 
-- This workstation has Java `1.8.0_271` only and no reachable Docker Linux
-  engine. Install/select JDK 21 and start Docker Desktop before release checks.
+- Java 21 is now selected and compilation passes. Docker Desktop's Linux engine
+  is still unavailable, blocking Testcontainers and Compose release checks.
 - The container build needs registry access for its Java/Maven base images and
   Maven dependencies. It is intentionally not tested without a Docker engine.
 - Before a deployment, provide production-only environment secrets, provision
@@ -112,7 +115,7 @@ Do not use either sample credential or JWT key outside disposable local use.
 
 ## Immediate next action
 
-With JDK 21 and Docker Linux engine available, run:
+With Docker's Linux engine available, run:
 
 ```bash
 cp .env.example .env

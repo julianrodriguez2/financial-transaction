@@ -14,7 +14,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @SpringBootTest
 @Testcontainers
-class ReconForgeApplicationContextTest {
+class ReconForgeApplicationContextIntegrationTest {
 
   private static final String TEST_JWT_SECRET =
       "cmVjb25mb3JnZS10ZXN0LXNpZ25pbmctc2VjcmV0LW11c3QtYmUtMzItYnl0ZXMtbG9uZw==";

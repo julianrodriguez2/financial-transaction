@@ -38,7 +38,8 @@ public class SecurityConfiguration {
   SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
     return http.csrf(csrf -> csrf.disable())
         .cors(Customizer.withDefaults())
-        .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+        .sessionManagement(
+            session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
         .exceptionHandling(
             exceptions ->
                 exceptions
@@ -87,7 +88,8 @@ public class SecurityConfiguration {
     CorsConfiguration configuration = new CorsConfiguration();
     configuration.setAllowedOrigins(properties.allowedOrigins());
     configuration.setAllowedMethods(java.util.List.of("GET", "POST", "OPTIONS"));
-    configuration.setAllowedHeaders(java.util.List.of("Authorization", "Content-Type", "X-Request-ID"));
+    configuration.setAllowedHeaders(
+        java.util.List.of("Authorization", "Content-Type", "X-Request-ID"));
     configuration.setExposedHeaders(java.util.List.of(RequestCorrelationFilter.REQUEST_ID_HEADER));
     configuration.setAllowCredentials(false);
     configuration.setMaxAge(3600L);

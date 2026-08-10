@@ -41,7 +41,8 @@ public class CsvTransactionItemReader implements ItemStreamReader<RawCsvTransact
     try {
       inputStream = fileStorage.open(storageKey);
       reader = new InputStreamReader(inputStream, charset);
-      parser = CSVFormat.RFC4180.builder().setHeader().setSkipHeaderRecord(true).build().parse(reader);
+      parser =
+          CSVFormat.RFC4180.builder().setHeader().setSkipHeaderRecord(true).build().parse(reader);
       records = parser.iterator();
       for (long skipped = 0; skipped < nextDataRow && records.hasNext(); skipped++) {
         records.next();
@@ -63,8 +64,7 @@ public class CsvTransactionItemReader implements ItemStreamReader<RawCsvTransact
     parser
         .getHeaderMap()
         .forEach(
-            (header, index) ->
-                values.put(header, record.size() > index ? record.get(index) : ""));
+            (header, index) -> values.put(header, record.size() > index ? record.get(index) : ""));
     return new RawCsvTransaction(record.getRecordNumber() + 1, Map.copyOf(values));
   }
 

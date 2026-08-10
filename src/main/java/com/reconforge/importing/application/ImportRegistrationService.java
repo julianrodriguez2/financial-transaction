@@ -106,7 +106,8 @@ public class ImportRegistrationService {
         fileStorage.commit(stagedFile, storageKey);
       } catch (IOException | StorageException exception) {
         removeIncompleteRegistration(registered.batch().getId(), storageKey);
-        throw new UploadRejectedException("STORAGE_FAILURE", "The upload could not be staged safely.");
+        throw new UploadRejectedException(
+            "STORAGE_FAILURE", "The upload could not be staged safely.");
       }
 
       auditService.record(
@@ -139,7 +140,8 @@ public class ImportRegistrationService {
       throw exception;
     } catch (IOException | StorageException exception) {
       auditRejected(currentUser, "STORAGE_FAILURE");
-      throw new UploadRejectedException("STORAGE_FAILURE", "The upload could not be staged safely.");
+      throw new UploadRejectedException(
+          "STORAGE_FAILURE", "The upload could not be staged safely.");
     } finally {
       if (stagedFile != null) {
         fileStorage.discard(stagedFile);
@@ -159,7 +161,8 @@ public class ImportRegistrationService {
         && !contentType.equalsIgnoreCase("text/csv")
         && !contentType.equalsIgnoreCase("application/csv")
         && !contentType.equalsIgnoreCase("application/vnd.ms-excel")) {
-      throw new UploadRejectedException("UNSUPPORTED_CONTENT_TYPE", "The upload must identify as CSV content.");
+      throw new UploadRejectedException(
+          "UNSUPPORTED_CONTENT_TYPE", "The upload must identify as CSV content.");
     }
   }
 
@@ -168,11 +171,13 @@ public class ImportRegistrationService {
       throw new UploadRejectedException("MISSING_MAPPING", "A column mapping name is required.");
     }
     return columnMappingRepository
-        .findFirstByNameAndSourceTypeAndEnabledTrueOrderByMappingVersionDesc(mappingName, sourceType)
+        .findFirstByNameAndSourceTypeAndEnabledTrueOrderByMappingVersionDesc(
+            mappingName, sourceType)
         .orElseThrow(
             () ->
                 new UploadRejectedException(
-                    "INVALID_MAPPING", "The selected column mapping is unavailable for this source type."));
+                    "INVALID_MAPPING",
+                    "The selected column mapping is unavailable for this source type."));
   }
 
   private DuplicateUploadException duplicate(ImportedFile importedFile) {
@@ -193,7 +198,8 @@ public class ImportRegistrationService {
     try {
       fileStorage.delete(storageKey);
     } catch (StorageException ignored) {
-      // The persistence record remains the source of truth for a failed commit; cleanup is best effort.
+      // The persistence record remains the source of truth for a failed commit; cleanup is best
+      // effort.
     }
     persistence.remove(importBatchId);
   }

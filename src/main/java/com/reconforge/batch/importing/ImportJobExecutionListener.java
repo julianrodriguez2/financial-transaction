@@ -14,7 +14,8 @@ public class ImportJobExecutionListener implements JobExecutionListener {
 
   @Override
   public void afterJob(JobExecution jobExecution) {
-    UUID importBatchId = UUID.fromString(jobExecution.getJobParameters().getString("importBatchId"));
+    UUID importBatchId =
+        UUID.fromString(jobExecution.getJobParameters().getString("importBatchId"));
     UUID actorId = UUID.fromString(jobExecution.getJobParameters().getString("actorId"));
     lifecycleService.complete(importBatchId, actorId, jobExecution.getStatus());
   }

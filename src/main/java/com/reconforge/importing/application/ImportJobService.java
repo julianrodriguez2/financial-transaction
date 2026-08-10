@@ -18,10 +18,10 @@ import org.springframework.batch.core.JobExecution;
 import org.springframework.batch.core.JobParameters;
 import org.springframework.batch.core.JobParametersBuilder;
 import org.springframework.batch.core.launch.JobLauncher;
-import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.batch.core.repository.JobExecutionAlreadyRunningException;
 import org.springframework.batch.core.repository.JobInstanceAlreadyCompleteException;
 import org.springframework.batch.core.repository.JobRestartException;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -69,7 +69,9 @@ public class ImportJobService {
   @PreAuthorize("hasAnyRole('ADMIN', 'ANALYST')")
   public ImportProgress progress(UUID importBatchId) {
     ImportBatch batch =
-        importBatchRepository.findById(importBatchId).orElseThrow(() -> new ImportNotFoundException(importBatchId));
+        importBatchRepository
+            .findById(importBatchId)
+            .orElseThrow(() -> new ImportNotFoundException(importBatchId));
     return new ImportProgress(
         batch.getId(),
         batch.getStatus(),
@@ -83,7 +85,9 @@ public class ImportJobService {
 
   private ImportLaunch launch(UUID importBatchId, CurrentUser currentUser, boolean restart) {
     ImportBatch batch =
-        importBatchRepository.findById(importBatchId).orElseThrow(() -> new ImportNotFoundException(importBatchId));
+        importBatchRepository
+            .findById(importBatchId)
+            .orElseThrow(() -> new ImportNotFoundException(importBatchId));
     ImportedFile file =
         importedFileRepository
             .findByImportBatchId(importBatchId)
@@ -91,13 +95,17 @@ public class ImportJobService {
     if ((!restart && batch.getStatus() != ImportBatchStatus.STAGED)
         || (restart && batch.getStatus() != ImportBatchStatus.FAILED)) {
       throw new ImportStateException(
-          restart ? "Only failed imports can be restarted." : "Only staged imports can be started.");
+          restart
+              ? "Only failed imports can be restarted."
+              : "Only staged imports can be started.");
     }
     try {
       lifecycleService.begin(importBatchId, restart);
     } catch (IllegalStateException exception) {
       throw new ImportStateException(
-          restart ? "Only failed imports can be restarted." : "Only staged imports can be started.");
+          restart
+              ? "Only failed imports can be restarted."
+              : "Only staged imports can be started.");
     }
     try {
       auditService.record(
@@ -108,11 +116,10 @@ public class ImportJobService {
           Map.of("mappingVersion", batch.getColumnMappingVersion()));
       JobExecution execution = jobLauncher.run(importCsvJob, parameters(batch, file, currentUser));
       return new ImportLaunch(importBatchId, execution.getId(), execution.getStatus().name());
-    } catch (
-        JobExecutionAlreadyRunningException
-            | JobRestartException
-            | JobInstanceAlreadyCompleteException
-            | org.springframework.batch.core.JobParametersInvalidException exception) {
+    } catch (JobExecutionAlreadyRunningException
+        | JobRestartException
+        | JobInstanceAlreadyCompleteException
+        | org.springframework.batch.core.JobParametersInvalidException exception) {
       lifecycleService.failToLaunch(importBatchId, currentUser.id());
       throw new ImportStateException("The import job cannot be launched in its current state.");
     } catch (Exception exception) {

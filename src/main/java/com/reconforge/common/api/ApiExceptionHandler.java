@@ -12,18 +12,18 @@ import com.reconforge.reconciliation.application.ReconciliationNotFoundException
 import com.reconforge.reconciliation.application.ReconciliationResultNotFoundException;
 import com.reconforge.reconciliation.application.ReconciliationStateException;
 import com.reconforge.reconciliation.application.ResolutionStateException;
-import com.reconforge.security.authentication.InvalidCredentialsException;
 import com.reconforge.security.RequestCorrelationFilter;
+import com.reconforge.security.authentication.InvalidCredentialsException;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -35,10 +35,18 @@ import org.springframework.web.multipart.support.MissingServletRequestPartExcept
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
-  @ExceptionHandler({DataIntegrityViolationException.class, ObjectOptimisticLockingFailureException.class})
-  ResponseEntity<ProblemDetail> handleConcurrentConflict(Exception exception, HttpServletRequest request) {
+  @ExceptionHandler({
+    DataIntegrityViolationException.class,
+    ObjectOptimisticLockingFailureException.class
+  })
+  ResponseEntity<ProblemDetail> handleConcurrentConflict(
+      Exception exception, HttpServletRequest request) {
     return ResponseEntity.status(HttpStatus.CONFLICT)
-        .body(problem(HttpStatus.CONFLICT, "The request conflicts with the current resource state.", request));
+        .body(
+            problem(
+                HttpStatus.CONFLICT,
+                "The request conflicts with the current resource state.",
+                request));
   }
 
   @ExceptionHandler(ReconciliationResultNotFoundException.class)
@@ -95,16 +103,23 @@ public class ApiExceptionHandler {
   ResponseEntity<ProblemDetail> handleMultipartSizeExceeded(
       MaxUploadSizeExceededException exception, HttpServletRequest request) {
     ProblemDetail problem =
-        problem(HttpStatus.PAYLOAD_TOO_LARGE, "The uploaded file exceeds the request size limit.", request);
+        problem(
+            HttpStatus.PAYLOAD_TOO_LARGE,
+            "The uploaded file exceeds the request size limit.",
+            request);
     problem.setTitle("Upload rejected");
     problem.setProperty("code", "UPLOAD_TOO_LARGE");
     return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE).body(problem);
   }
 
-  @ExceptionHandler({MissingServletRequestPartException.class, MethodArgumentTypeMismatchException.class})
+  @ExceptionHandler({
+    MissingServletRequestPartException.class,
+    MethodArgumentTypeMismatchException.class
+  })
   ResponseEntity<ProblemDetail> handleMalformedUploadRequest(
       Exception exception, HttpServletRequest request) {
-    ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "The upload request is invalid.", request);
+    ProblemDetail problem =
+        problem(HttpStatus.BAD_REQUEST, "The upload request is invalid.", request);
     problem.setTitle("Upload rejected");
     problem.setProperty("code", "INVALID_UPLOAD_REQUEST");
     return ResponseEntity.badRequest().body(problem);

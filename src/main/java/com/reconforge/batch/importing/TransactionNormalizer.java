@@ -37,10 +37,14 @@ public class TransactionNormalizer {
     String value = row.value(field);
     String normalized = value == null ? "" : value.trim();
     if (normalized.isEmpty()) {
-      throw new RowValidationException(row.sourceRowNumber(), "MISSING_" + field.toUpperCase(Locale.ROOT), "A required CSV field is blank.");
+      throw new RowValidationException(
+          row.sourceRowNumber(),
+          "MISSING_" + field.toUpperCase(Locale.ROOT),
+          "A required CSV field is blank.");
     }
     if (normalized.length() > maximumLength) {
-      throw new RowValidationException(row.sourceRowNumber(), "FIELD_TOO_LONG", "A CSV field exceeds its supported length.");
+      throw new RowValidationException(
+          row.sourceRowNumber(), "FIELD_TOO_LONG", "A CSV field exceeds its supported length.");
     }
     return normalized;
   }
@@ -49,7 +53,8 @@ public class TransactionNormalizer {
     try {
       return LocalDate.parse(required(row, "transactionDate", 32));
     } catch (DateTimeParseException exception) {
-      throw new RowValidationException(row.sourceRowNumber(), "INVALID_DATE", "The transaction date must use ISO-8601 format.");
+      throw new RowValidationException(
+          row.sourceRowNumber(), "INVALID_DATE", "The transaction date must use ISO-8601 format.");
     }
   }
 
@@ -61,7 +66,10 @@ public class TransactionNormalizer {
       }
       return value.setScale(4, RoundingMode.UNNECESSARY);
     } catch (NumberFormatException | ArithmeticException exception) {
-      throw new RowValidationException(row.sourceRowNumber(), "INVALID_AMOUNT", "The amount must be a decimal with no more than four fractional digits.");
+      throw new RowValidationException(
+          row.sourceRowNumber(),
+          "INVALID_AMOUNT",
+          "The amount must be a decimal with no more than four fractional digits.");
     }
   }
 
@@ -71,7 +79,8 @@ public class TransactionNormalizer {
       Currency.getInstance(currency);
       return currency;
     } catch (IllegalArgumentException exception) {
-      throw new RowValidationException(row.sourceRowNumber(), "INVALID_CURRENCY", "The currency must be an ISO-4217 code.");
+      throw new RowValidationException(
+          row.sourceRowNumber(), "INVALID_CURRENCY", "The currency must be an ISO-4217 code.");
     }
   }
 
@@ -86,9 +95,18 @@ public class TransactionNormalizer {
       String currency,
       String normalizedReference) {
     String canonical =
-        String.join("|", externalTransactionId, transactionDate.toString(), amount.toPlainString(), currency, normalizedReference);
+        String.join(
+            "|",
+            externalTransactionId,
+            transactionDate.toString(),
+            amount.toPlainString(),
+            currency,
+            normalizedReference);
     try {
-      return java.util.HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(canonical.getBytes(StandardCharsets.UTF_8)));
+      return java.util.HexFormat.of()
+          .formatHex(
+              MessageDigest.getInstance("SHA-256")
+                  .digest(canonical.getBytes(StandardCharsets.UTF_8)));
     } catch (NoSuchAlgorithmException exception) {
       throw new IllegalStateException("SHA-256 is unavailable.", exception);
     }

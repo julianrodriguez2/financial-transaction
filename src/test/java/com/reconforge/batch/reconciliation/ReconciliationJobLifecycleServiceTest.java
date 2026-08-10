@@ -16,7 +16,6 @@ import com.reconforge.reconciliation.infrastructure.ReconciliationJobRepository;
 import com.reconforge.reconciliation.infrastructure.ReconciliationResultRepository;
 import java.math.BigDecimal;
 import java.util.Arrays;
-import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -63,7 +62,8 @@ class ReconciliationJobLifecycleServiceTest {
     ReconciliationJobRepository jobs = mock(ReconciliationJobRepository.class);
     when(jobs.findByIdForUpdate(jobId)).thenReturn(Optional.of(job));
 
-    new ReconciliationJobLifecycleService(jobs, mock(ReconciliationResultRepository.class), mock(AuditService.class))
+    new ReconciliationJobLifecycleService(
+            jobs, mock(ReconciliationResultRepository.class), mock(AuditService.class))
         .complete(jobId, UUID.randomUUID(), BatchStatus.FAILED);
 
     verify(job).fail();

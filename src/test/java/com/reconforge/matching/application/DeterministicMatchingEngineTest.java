@@ -18,10 +18,13 @@ class DeterministicMatchingEngineTest {
 
   @Test
   void exactOneToOneMatchWinsBeforeWeightedMatching() {
-    MatchTransaction internal = transaction("I-1", "REF-1", "10.0000", "USD", "fingerprint-i", true);
-    MatchTransaction external = transaction("I-1", "REF-1", "10.0000", "USD", "fingerprint-e", true);
+    MatchTransaction internal =
+        transaction("I-1", "REF-1", "10.0000", "USD", "fingerprint-i", true);
+    MatchTransaction external =
+        transaction("I-1", "REF-1", "10.0000", "USD", "fingerprint-e", true);
 
-    MatchingDecision decision = engine.evaluate(List.of(internal), List.of(external), rule()).getFirst();
+    MatchingDecision decision =
+        engine.evaluate(List.of(internal), List.of(external), rule()).getFirst();
 
     assertThat(decision.status()).isEqualTo(MatchingResultStatus.MATCHED);
     assertThat(decision.confidence()).isEqualByComparingTo("100.00");
@@ -30,14 +33,18 @@ class DeterministicMatchingEngineTest {
 
   @Test
   void evaluatesToleranceBoundariesAndExplainsWeightedScore() {
-    MatchTransaction internal = transaction("I-1", "REF-1", "10.0000", "USD", "fingerprint-i", true);
-    MatchTransaction external = transaction("I-1", "REF-1", "10.2500", "USD", "fingerprint-e", true);
+    MatchTransaction internal =
+        transaction("I-1", "REF-1", "10.0000", "USD", "fingerprint-i", true);
+    MatchTransaction external =
+        transaction("I-1", "REF-1", "10.2500", "USD", "fingerprint-e", true);
 
-    MatchingDecision decision = engine.evaluate(List.of(internal), List.of(external), rule()).getFirst();
+    MatchingDecision decision =
+        engine.evaluate(List.of(internal), List.of(external), rule()).getFirst();
 
     assertThat(decision.status()).isEqualTo(MatchingResultStatus.PROBABLE_MATCH);
     assertThat(decision.confidence()).isEqualByComparingTo("90.00");
-    assertThat(decision.explanation().components()).extracting(component -> component.criterion())
+    assertThat(decision.explanation().components())
+        .extracting(component -> component.criterion())
         .containsExactly("EXTERNAL_ID", "REFERENCE", "AMOUNT", "DATE");
   }
 
@@ -52,9 +59,14 @@ class DeterministicMatchingEngineTest {
     List<MatchingDecision> decisions =
         engine.evaluate(List.of(invalid, internal), List.of(usdFirst, usdSecond, eur), rule());
 
-    assertThat(decisions).extracting(MatchingDecision::status)
-        .contains(MatchingResultStatus.INVALID, MatchingResultStatus.DUPLICATE, MatchingResultStatus.UNMATCHED_EXTERNAL);
-    assertThat(decisions).filteredOn(decision -> eur.id().equals(decision.externalTransactionId()))
+    assertThat(decisions)
+        .extracting(MatchingDecision::status)
+        .contains(
+            MatchingResultStatus.INVALID,
+            MatchingResultStatus.DUPLICATE,
+            MatchingResultStatus.UNMATCHED_EXTERNAL);
+    assertThat(decisions)
+        .filteredOn(decision -> eur.id().equals(decision.externalTransactionId()))
         .singleElement()
         .extracting(MatchingDecision::status)
         .isEqualTo(MatchingResultStatus.UNMATCHED_EXTERNAL);
@@ -62,8 +74,10 @@ class DeterministicMatchingEngineTest {
 
   @Test
   void excludesRepeatedFingerprintsAsDuplicatesBeforeAnyAutomaticMatch() {
-    MatchTransaction duplicateFirst = transaction("I-1", "REF-1", "10.0000", "USD", "same-fingerprint", true);
-    MatchTransaction duplicateSecond = transaction("I-2", "REF-2", "20.0000", "USD", "same-fingerprint", true);
+    MatchTransaction duplicateFirst =
+        transaction("I-1", "REF-1", "10.0000", "USD", "same-fingerprint", true);
+    MatchTransaction duplicateSecond =
+        transaction("I-2", "REF-2", "20.0000", "USD", "same-fingerprint", true);
     MatchTransaction external = transaction("I-1", "REF-1", "10.0000", "USD", "external", true);
 
     assertThat(engine.evaluate(List.of(duplicateFirst, duplicateSecond), List.of(external), rule()))
@@ -78,8 +92,10 @@ class DeterministicMatchingEngineTest {
     MatchTransaction externalFirst = transaction("A", "REF-A", "1.0000", "USD", "three", true);
     MatchTransaction externalSecond = transaction("B", "REF-B", "2.0000", "USD", "four", true);
 
-    List<MatchingDecision> once = engine.evaluate(List.of(first, second), List.of(externalSecond, externalFirst), rule());
-    List<MatchingDecision> twice = engine.evaluate(List.of(second, first), List.of(externalFirst, externalSecond), rule());
+    List<MatchingDecision> once =
+        engine.evaluate(List.of(first, second), List.of(externalSecond, externalFirst), rule());
+    List<MatchingDecision> twice =
+        engine.evaluate(List.of(second, first), List.of(externalFirst, externalSecond), rule());
 
     assertThat(once).isEqualTo(twice);
   }
@@ -96,9 +112,16 @@ class DeterministicMatchingEngineTest {
   }
 
   private MatchTransaction transaction(
-      String externalId, String reference, String amount, String currency, String fingerprint, boolean valid) {
+      String externalId,
+      String reference,
+      String amount,
+      String currency,
+      String fingerprint,
+      boolean valid) {
     return new MatchTransaction(
-        UUID.nameUUIDFromBytes((externalId + reference + fingerprint).getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+        UUID.nameUUIDFromBytes(
+            (externalId + reference + fingerprint)
+                .getBytes(java.nio.charset.StandardCharsets.UTF_8)),
         externalId,
         LocalDate.of(2026, 8, 5),
         new BigDecimal(amount),

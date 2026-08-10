@@ -34,7 +34,8 @@ public class ImportRowError {
 
   protected ImportRowError() {}
 
-  public ImportRowError(UUID importBatchId, long sourceRowNumber, String errorCode, String safeMessage) {
+  public ImportRowError(
+      UUID importBatchId, long sourceRowNumber, String errorCode, String safeMessage) {
     this.importBatchId = importBatchId;
     this.sourceRowNumber = sourceRowNumber;
     this.errorCode = errorCode;
@@ -42,10 +43,27 @@ public class ImportRowError {
     this.createdAt = Instant.now();
   }
 
-  public UUID getId() { return id; }
-  public UUID getImportBatchId() { return importBatchId; }
-  public long getSourceRowNumber() { return sourceRowNumber; }
-  public String getErrorCode() { return errorCode; }
-  public String getSafeMessage() { return safeMessage; }
-  public Instant getCreatedAt() { return createdAt; }
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getImportBatchId() {
+    return importBatchId;
+  }
+
+  public long getSourceRowNumber() {
+    return sourceRowNumber;
+  }
+
+  public String getErrorCode() {
+    return errorCode;
+  }
+
+  public String getSafeMessage() {
+    return safeMessage;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 }

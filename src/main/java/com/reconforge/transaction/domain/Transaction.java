@@ -100,19 +100,57 @@ public class Transaction {
     this.updatedAt = createdAt;
   }
 
-  public UUID getId() { return id; }
-  public UUID getImportBatchId() { return importBatchId; }
-  public SourceType getSourceType() { return sourceType; }
-  public String getExternalTransactionId() { return externalTransactionId; }
-  public LocalDate getTransactionDate() { return transactionDate; }
-  public BigDecimal getAmount() { return amount; }
-  public String getCurrency() { return currency; }
-  public String getDescription() { return description; }
-  public String getReference() { return reference; }
-  public String getNormalizedReference() { return normalizedReference; }
-  public String getDuplicateFingerprint() { return duplicateFingerprint; }
-  public long getSourceRowNumber() { return sourceRowNumber; }
-  public TransactionProcessingStatus getProcessingStatus() { return processingStatus; }
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getImportBatchId() {
+    return importBatchId;
+  }
+
+  public SourceType getSourceType() {
+    return sourceType;
+  }
+
+  public String getExternalTransactionId() {
+    return externalTransactionId;
+  }
+
+  public LocalDate getTransactionDate() {
+    return transactionDate;
+  }
+
+  public BigDecimal getAmount() {
+    return amount;
+  }
+
+  public String getCurrency() {
+    return currency;
+  }
+
+  public String getDescription() {
+    return description;
+  }
+
+  public String getReference() {
+    return reference;
+  }
+
+  public String getNormalizedReference() {
+    return normalizedReference;
+  }
+
+  public String getDuplicateFingerprint() {
+    return duplicateFingerprint;
+  }
+
+  public long getSourceRowNumber() {
+    return sourceRowNumber;
+  }
+
+  public TransactionProcessingStatus getProcessingStatus() {
+    return processingStatus;
+  }
 
   public void markPotentialDuplicate() {
     processingStatus = TransactionProcessingStatus.POTENTIAL_DUPLICATE;

@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
 class ReconciliationJobTest {
   @Test
   void completesWithAccurateDurableStatisticsAndDoesNotAllowCompletedRestart() {
-    ReconciliationJob job = new ReconciliationJob(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1);
+    ReconciliationJob job =
+        new ReconciliationJob(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1);
     job.begin(false);
     job.complete(new ReconciliationJob.Statistics(6, 1, 1, 1, 1, 1, 1, new BigDecimal("12.3400")));
     assertThat(job.getStatus()).isEqualTo(ReconciliationJobStatus.COMPLETED);
@@ -19,10 +20,14 @@ class ReconciliationJobTest {
     assertThat(job.getTotalMonetaryDifference()).isEqualByComparingTo("12.3400");
     assertThatThrownBy(() -> job.begin(true)).isInstanceOf(IllegalStateException.class);
   }
+
   @Test
   void failedJobCanRestartTheSameRun() {
-    ReconciliationJob job = new ReconciliationJob(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1);
-    job.begin(false); job.fail(); job.begin(true);
+    ReconciliationJob job =
+        new ReconciliationJob(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), 1);
+    job.begin(false);
+    job.fail();
+    job.begin(true);
     assertThat(job.getStatus()).isEqualTo(ReconciliationJobStatus.RUNNING);
   }
 }

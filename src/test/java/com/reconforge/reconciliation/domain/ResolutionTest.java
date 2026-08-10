@@ -12,7 +12,11 @@ class ResolutionTest {
   void manuallyLinkedResolutionCanResolveExactlyOnce() {
     Resolution resolution =
         Resolution.manualLink(
-            UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), "Linked after review");
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            UUID.randomUUID(),
+            "Linked after review");
 
     resolution.resolve("Confirmed by analyst");
 
@@ -23,7 +27,8 @@ class ResolutionTest {
 
   @Test
   void directResolutionHasNoManualTransactionPair() {
-    Resolution resolution = Resolution.resolve(UUID.randomUUID(), UUID.randomUUID(), "Accepted variance");
+    Resolution resolution =
+        Resolution.resolve(UUID.randomUUID(), UUID.randomUUID(), "Accepted variance");
 
     assertThat(resolution.getStatus()).isEqualTo(ResolutionStatus.RESOLVED);
     assertThat(resolution.getManualInternalTransactionId()).isNull();

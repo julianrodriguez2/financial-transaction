@@ -34,7 +34,8 @@ public class CsvPreflightValidator {
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT));
         CSVParser parser =
-            CSVFormat.RFC4180.builder()
+            CSVFormat.RFC4180
+                .builder()
                 .setHeader()
                 .setSkipHeaderRecord(true)
                 .setAllowMissingColumnNames(false)
@@ -42,26 +43,31 @@ public class CsvPreflightValidator {
                 .parse(reader)) {
       Set<String> suppliedHeaders = new LinkedHashSet<>(parser.getHeaderMap().keySet());
       if (suppliedHeaders.isEmpty()) {
-        throw new UploadRejectedException("MISSING_HEADERS", "The CSV file must include a header row.");
+        throw new UploadRejectedException(
+            "MISSING_HEADERS", "The CSV file must include a header row.");
       }
       Set<String> missingHeaders = new LinkedHashSet<>(mapping.requiredHeaders());
       missingHeaders.removeAll(suppliedHeaders);
       if (!missingHeaders.isEmpty()) {
-        throw new UploadRejectedException("MAPPING_HEADERS_MISSING", "The CSV headers do not satisfy the selected column mapping.");
+        throw new UploadRejectedException(
+            "MAPPING_HEADERS_MISSING",
+            "The CSV headers do not satisfy the selected column mapping.");
       }
 
       long rowCount = 0;
       for (CSVRecord ignored : parser) {
         rowCount++;
         if (rowCount > properties.maximumRows()) {
-          throw new UploadRejectedException("ROW_LIMIT_EXCEEDED", "The CSV file exceeds the configured row limit.");
+          throw new UploadRejectedException(
+              "ROW_LIMIT_EXCEEDED", "The CSV file exceeds the configured row limit.");
         }
       }
       return new PreflightResult(rowCount, charset.name());
     } catch (UploadRejectedException exception) {
       throw exception;
     } catch (IOException | RuntimeException exception) {
-      throw new UploadRejectedException("INVALID_CSV", "The uploaded file is not a valid CSV in the accepted charset.");
+      throw new UploadRejectedException(
+          "INVALID_CSV", "The uploaded file is not a valid CSV in the accepted charset.");
     }
   }
 

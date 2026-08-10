@@ -12,12 +12,13 @@ import org.springframework.batch.item.ExecutionContext;
 class CsvTransactionItemReaderTest {
 
   @Test
-  void resumesAtTheFirstUncommittedDataRow() {
+  void resumesAtTheFirstUncommittedDataRow() throws Exception {
     FileStorage storage = Mockito.mock(FileStorage.class);
     Mockito.when(storage.open("imports/00000000-0000-0000-0000-000000000001.csv"))
         .thenAnswer(invocation -> csv());
     CsvTransactionItemReader reader =
-        new CsvTransactionItemReader(storage, "imports/00000000-0000-0000-0000-000000000001.csv", "UTF-8");
+        new CsvTransactionItemReader(
+            storage, "imports/00000000-0000-0000-0000-000000000001.csv", "UTF-8");
     ExecutionContext context = new ExecutionContext();
 
     reader.open(context);

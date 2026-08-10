@@ -28,9 +28,11 @@ class ReconciliationReportServiceTest {
     ReconciliationResult unmatched = result(MatchingResultStatus.UNMATCHED_INTERNAL, null);
     ReconciliationResult resolvedOriginal = result(MatchingResultStatus.DUPLICATE, "3.0000");
     Resolution resolved = mock(Resolution.class);
-    when(resolved.getReconciliationResultId()).thenReturn(resolvedOriginal.getId());
+    UUID resolvedResultId = resolvedOriginal.getId();
+    when(resolved.getReconciliationResultId()).thenReturn(resolvedResultId);
     when(resolved.getStatus()).thenReturn(ResolutionStatus.RESOLVED);
-    when(resolutions.findAllByReconciliationResultIdIn(org.mockito.ArgumentMatchers.anyCollection()))
+    when(resolutions.findAllByReconciliationResultIdIn(
+            org.mockito.ArgumentMatchers.anyCollection()))
         .thenReturn(List.of(resolved));
 
     ReconciliationReportService.ReconciliationSummary summary =

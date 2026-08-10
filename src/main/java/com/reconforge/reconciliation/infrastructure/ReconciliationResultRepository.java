@@ -7,7 +7,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
 public interface ReconciliationResultRepository
-    extends JpaRepository<ReconciliationResult, UUID>, JpaSpecificationExecutor<ReconciliationResult> {
+    extends JpaRepository<ReconciliationResult, UUID>,
+        JpaSpecificationExecutor<ReconciliationResult> {
 
   boolean existsByReconciliationJobIdAndResultKey(UUID jobId, String resultKey);
 

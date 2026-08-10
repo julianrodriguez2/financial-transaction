@@ -71,11 +71,13 @@ public class Resolution {
 
   public static Resolution manualLink(
       UUID resultId, UUID jobId, UUID internalId, UUID externalId, String note) {
-    return new Resolution(resultId, jobId, ResolutionStatus.MANUALLY_LINKED, internalId, externalId, note);
+    return new Resolution(
+        resultId, jobId, ResolutionStatus.MANUALLY_LINKED, internalId, externalId, note);
   }
 
   public static Resolution resolve(UUID resultId, UUID jobId, String note) {
-    Resolution resolution = new Resolution(resultId, jobId, ResolutionStatus.RESOLVED, null, null, note);
+    Resolution resolution =
+        new Resolution(resultId, jobId, ResolutionStatus.RESOLVED, null, null, note);
     resolution.resolvedAt = resolution.createdAt;
     return resolution;
   }
@@ -90,15 +92,47 @@ public class Resolution {
     updatedAt = resolvedAt;
   }
 
-  public UUID getId() { return id; }
-  public UUID getReconciliationResultId() { return reconciliationResultId; }
-  public UUID getReconciliationJobId() { return reconciliationJobId; }
-  public ResolutionStatus getStatus() { return status; }
-  public UUID getManualInternalTransactionId() { return manualInternalTransactionId; }
-  public UUID getManualExternalTransactionId() { return manualExternalTransactionId; }
-  public String getResolutionNote() { return resolutionNote; }
-  public long getVersion() { return version; }
-  public Instant getCreatedAt() { return createdAt; }
-  public Instant getUpdatedAt() { return updatedAt; }
-  public Instant getResolvedAt() { return resolvedAt; }
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getReconciliationResultId() {
+    return reconciliationResultId;
+  }
+
+  public UUID getReconciliationJobId() {
+    return reconciliationJobId;
+  }
+
+  public ResolutionStatus getStatus() {
+    return status;
+  }
+
+  public UUID getManualInternalTransactionId() {
+    return manualInternalTransactionId;
+  }
+
+  public UUID getManualExternalTransactionId() {
+    return manualExternalTransactionId;
+  }
+
+  public String getResolutionNote() {
+    return resolutionNote;
+  }
+
+  public long getVersion() {
+    return version;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
+
+  public Instant getUpdatedAt() {
+    return updatedAt;
+  }
+
+  public Instant getResolvedAt() {
+    return resolvedAt;
+  }
 }

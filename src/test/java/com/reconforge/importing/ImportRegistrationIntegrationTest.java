@@ -15,11 +15,11 @@ import com.reconforge.importing.infrastructure.ImportedFileRepository;
 import com.reconforge.security.CurrentUser;
 import com.reconforge.security.JwtService;
 import com.reconforge.support.PostgresTestContainer;
+import com.reconforge.transaction.infrastructure.ImportRowErrorRepository;
+import com.reconforge.transaction.infrastructure.TransactionRepository;
 import com.reconforge.user.domain.Role;
 import com.reconforge.user.domain.User;
 import com.reconforge.user.infrastructure.UserRepository;
-import com.reconforge.transaction.infrastructure.ImportRowErrorRepository;
-import com.reconforge.transaction.infrastructure.TransactionRepository;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -36,16 +36,16 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.mock.web.MockMultipartFile;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -144,7 +144,8 @@ class ImportRegistrationIntegrationTest {
 
     byte[] oversized = new byte[5 * 1024 * 1024 + 1];
     java.util.Arrays.fill(oversized, (byte) 'a');
-    MockMultipartFile file = new MockMultipartFile("file", "transactions.csv", "text/csv", oversized);
+    MockMultipartFile file =
+        new MockMultipartFile("file", "transactions.csv", "text/csv", oversized);
     mockMvc
         .perform(upload(file, SourceType.INTERNAL, "canonical-internal", admin))
         .andExpect(status().isPayloadTooLarge())
@@ -178,13 +179,22 @@ class ImportRegistrationIntegrationTest {
             + "invalid,not-a-date,10.00,USD,Invalid date,ref-2\n"
             + duplicateId
             + ",2026-08-05,10.00,USD,Duplicate,ref-1\n";
-    UUID importId = uploadAndReadId(new MockMultipartFile("file", "transactions.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)), SourceType.INTERNAL, "canonical-internal", analyst);
+    UUID importId =
+        uploadAndReadId(
+            new MockMultipartFile(
+                "file", "transactions.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+            SourceType.INTERNAL,
+            "canonical-internal",
+            analyst);
 
     mockMvc
-        .perform(post("/api/imports/{id}/start", importId).header("Authorization", bearerToken(analyst)))
+        .perform(
+            post("/api/imports/{id}/start", importId).header("Authorization", bearerToken(analyst)))
         .andExpect(status().isAccepted());
     mockMvc
-        .perform(get("/api/imports/{id}/progress", importId).header("Authorization", bearerToken(analyst)))
+        .perform(
+            get("/api/imports/{id}/progress", importId)
+                .header("Authorization", bearerToken(analyst)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("IMPORTED"))
         .andExpect(jsonPath("$.totalRecords").value(3))
@@ -196,7 +206,9 @@ class ImportRegistrationIntegrationTest {
     assertThat(transactionRepository.countByImportBatchId(importId)).isEqualTo(2);
     assertThat(importRowErrorRepository.countByImportBatchId(importId)).isEqualTo(1);
     mockMvc
-        .perform(post("/api/imports/{id}/restart", importId).header("Authorization", bearerToken(analyst)))
+        .perform(
+            post("/api/imports/{id}/restart", importId)
+                .header("Authorization", bearerToken(analyst)))
         .andExpect(status().isConflict());
   }
 
@@ -207,16 +219,20 @@ class ImportRegistrationIntegrationTest {
     org.mockito.Mockito.doAnswer(
             invocation -> {
               if (firstAttempt.getAndSet(false)) {
-                throw new com.reconforge.batch.importing.TemporaryImportException("synthetic temporary failure");
+                throw new com.reconforge.batch.importing.TemporaryImportException(
+                    "synthetic temporary failure");
               }
               return null;
             })
         .when(failureInjector)
         .beforeWrite(org.mockito.ArgumentMatchers.anyList());
-    UUID importId = uploadAndReadId(csv("retry-" + UUID.randomUUID()), SourceType.INTERNAL, "canonical-internal", analyst);
+    UUID importId =
+        uploadAndReadId(
+            csv("retry-" + UUID.randomUUID()), SourceType.INTERNAL, "canonical-internal", analyst);
 
     mockMvc
-        .perform(post("/api/imports/{id}/start", importId).header("Authorization", bearerToken(analyst)))
+        .perform(
+            post("/api/imports/{id}/start", importId).header("Authorization", bearerToken(analyst)))
         .andExpect(status().isAccepted());
     assertThat(transactionRepository.countByImportBatchId(importId)).isEqualTo(1);
     org.mockito.Mockito.verify(failureInjector, org.mockito.Mockito.times(2))
@@ -245,22 +261,35 @@ class ImportRegistrationIntegrationTest {
             + "-2,2026-08-06,20.00,USD,Two,REF-2\n"
             + unique
             + "-3,2026-08-07,30.00,USD,Three,REF-3\n";
-    UUID importId = uploadAndReadId(new MockMultipartFile("file", "transactions.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)), SourceType.INTERNAL, "canonical-internal", analyst);
+    UUID importId =
+        uploadAndReadId(
+            new MockMultipartFile(
+                "file", "transactions.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)),
+            SourceType.INTERNAL,
+            "canonical-internal",
+            analyst);
 
     mockMvc
-        .perform(post("/api/imports/{id}/start", importId).header("Authorization", bearerToken(analyst)))
+        .perform(
+            post("/api/imports/{id}/start", importId).header("Authorization", bearerToken(analyst)))
         .andExpect(status().isAccepted());
     mockMvc
-        .perform(get("/api/imports/{id}/progress", importId).header("Authorization", bearerToken(analyst)))
+        .perform(
+            get("/api/imports/{id}/progress", importId)
+                .header("Authorization", bearerToken(analyst)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("FAILED"))
         .andExpect(jsonPath("$.persistedTransactions").value(1));
 
     mockMvc
-        .perform(post("/api/imports/{id}/restart", importId).header("Authorization", bearerToken(analyst)))
+        .perform(
+            post("/api/imports/{id}/restart", importId)
+                .header("Authorization", bearerToken(analyst)))
         .andExpect(status().isAccepted());
     mockMvc
-        .perform(get("/api/imports/{id}/progress", importId).header("Authorization", bearerToken(analyst)))
+        .perform(
+            get("/api/imports/{id}/progress", importId)
+                .header("Authorization", bearerToken(analyst)))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("IMPORTED"))
         .andExpect(jsonPath("$.persistedTransactions").value(3))
@@ -283,7 +312,11 @@ class ImportRegistrationIntegrationTest {
         .andExpect(jsonPath("$.existingImportId").isNotEmpty())
         .andExpect(jsonPath("$.sourceType").value("EXTERNAL"));
 
-    assertThat(auditEventRepository.findAll().stream().map(event -> event.getMetadata().toString()).toList().toString())
+    assertThat(
+            auditEventRepository.findAll().stream()
+                .map(event -> event.getMetadata().toString())
+                .toList()
+                .toString())
         .doesNotContain(sensitiveCell);
     assertThat(output).doesNotContain(sensitiveCell);
     assertThat(
@@ -300,8 +333,12 @@ class ImportRegistrationIntegrationTest {
       List<Future<Integer>> results =
           executor.invokeAll(
               List.of(
-                  () -> performUploadStatus(csv(value), SourceType.INTERNAL, "canonical-internal", analyst),
-                  () -> performUploadStatus(csv(value), SourceType.INTERNAL, "canonical-internal", analyst)));
+                  () ->
+                      performUploadStatus(
+                          csv(value), SourceType.INTERNAL, "canonical-internal", analyst),
+                  () ->
+                      performUploadStatus(
+                          csv(value), SourceType.INTERNAL, "canonical-internal", analyst)));
 
       assertThat(results.stream().map(this::statusOf).toList()).containsExactlyInAnyOrder(201, 409);
     }
@@ -309,7 +346,11 @@ class ImportRegistrationIntegrationTest {
 
   private int performUploadStatus(
       MultipartFile file, SourceType sourceType, String mapping, User user) throws Exception {
-    return mockMvc.perform(upload(file, sourceType, mapping, user)).andReturn().getResponse().getStatus();
+    return mockMvc
+        .perform(upload(file, sourceType, mapping, user))
+        .andReturn()
+        .getResponse()
+        .getStatus();
   }
 
   private int statusOf(Future<Integer> result) {
@@ -320,18 +361,20 @@ class ImportRegistrationIntegrationTest {
     }
   }
 
-  private org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder upload(
-      MultipartFile file, SourceType sourceType, String mapping, User user) {
+  private org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder
+      upload(MultipartFile file, SourceType sourceType, String mapping, User user) {
     MockMultipartFile mockFile =
         file instanceof MockMultipartFile existing
             ? existing
             : new MockMultipartFile(
                 "file", file.getOriginalFilename(), file.getContentType(), new byte[0]);
-    return multipart("/api/imports")
-        .file(mockFile)
-        .param("sourceType", sourceType.name())
-        .param("mapping", mapping)
-        .header("Authorization", bearerToken(user));
+    org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder request =
+        multipart("/api/imports");
+    request.file(mockFile);
+    request.param("sourceType", sourceType.name());
+    request.param("mapping", mapping);
+    request.header("Authorization", bearerToken(user));
+    return request;
   }
 
   private MockMultipartFile csv(String value) {
@@ -349,7 +392,11 @@ class ImportRegistrationIntegrationTest {
             .getResponse()
             .getContentAsString();
     return UUID.fromString(
-        com.fasterxml.jackson.databind.json.JsonMapper.builder().build().readTree(response).path("id").asText());
+        com.fasterxml.jackson.databind.json.JsonMapper.builder()
+            .build()
+            .readTree(response)
+            .path("id")
+            .asText());
   }
 
   private String csvContent(String value) {
@@ -360,11 +407,13 @@ class ImportRegistrationIntegrationTest {
 
   private User createUser(Role role) {
     String email = role.name().toLowerCase() + "-" + UUID.randomUUID() + "@example.test";
-    return userRepository.saveAndFlush(new User(email, passwordEncoder.encode("Password!2026"), Set.of(role)));
+    return userRepository.saveAndFlush(
+        new User(email, passwordEncoder.encode("Password!2026"), Set.of(role)));
   }
 
   private String bearerToken(User user) {
-    return "Bearer " + jwtService.issueToken(new CurrentUser(user.getId(), user.getEmail(), user.getRoles()));
+    return "Bearer "
+        + jwtService.issueToken(new CurrentUser(user.getId(), user.getEmail(), user.getRoles()));
   }
 
   private static Path createStorageRoot() {

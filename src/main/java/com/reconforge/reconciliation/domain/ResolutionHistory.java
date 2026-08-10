@@ -67,13 +67,39 @@ public class ResolutionHistory {
     this.createdAt = Instant.now();
   }
 
-  public UUID getId() { return id; }
-  public UUID getResolutionId() { return resolutionId; }
-  public UUID getReconciliationResultId() { return reconciliationResultId; }
-  public ResolutionEventType getEventType() { return eventType; }
-  public ResolutionStatus getStatus() { return status; }
-  public UUID getActorId() { return actorId; }
-  public String getNote() { return note; }
-  public long getResolutionVersion() { return resolutionVersion; }
-  public Instant getCreatedAt() { return createdAt; }
+  public UUID getId() {
+    return id;
+  }
+
+  public UUID getResolutionId() {
+    return resolutionId;
+  }
+
+  public UUID getReconciliationResultId() {
+    return reconciliationResultId;
+  }
+
+  public ResolutionEventType getEventType() {
+    return eventType;
+  }
+
+  public ResolutionStatus getStatus() {
+    return status;
+  }
+
+  public UUID getActorId() {
+    return actorId;
+  }
+
+  public String getNote() {
+    return note;
+  }
+
+  public long getResolutionVersion() {
+    return resolutionVersion;
+  }
+
+  public Instant getCreatedAt() {
+    return createdAt;
+  }
 }
