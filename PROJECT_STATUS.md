@@ -53,6 +53,10 @@ are pending local prerequisites.
 - Matching-rule create/revise responses now include `matchingRuleSnapshotId`.
   This closes the API-only workflow gap: reconciliation creation requires the
   immutable snapshot ID.
+- `V9__align_fixed_length_string_columns.sql` converts PostgreSQL `CHAR`
+  checksum, fingerprint, result-key, and currency columns to `VARCHAR`.
+  Existing validation constraints preserve the same fixed-length/format rules,
+  while the types now match Hibernate's Java `String` mapping.
 - The end-to-end Testcontainers test uses only seeded synthetic users and the
   synthetic CSV fixtures. It logs in, imports both sides, creates a rule,
   reconciles, manually links/resolves an exception, exports CSV, and verifies
@@ -96,6 +100,9 @@ Do not use either sample credential or JWT key outside disposable local use.
   packaged successfully, but all nine Testcontainers integration tests failed
   because no Docker daemon was reachable; no application-level integration
   assertion failed.
+- `docker compose up --build -d` subsequently built the container successfully,
+  applied Flyway V9 to the local PostgreSQL volume, and the live
+  `/actuator/health` endpoint returned `{"status":"UP"}`.
 - The health wait and documented end-to-end demo could not run because the
   application never started. `docker compose down -v` was nevertheless
   attempted and failed against the same unavailable Docker engine; no local

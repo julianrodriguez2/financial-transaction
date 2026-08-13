@@ -33,7 +33,7 @@ public class ImportedFile {
   @Column(name = "display_name", nullable = false, updatable = false, length = 255)
   private String displayName;
 
-  @Column(nullable = false, updatable = false, length = 64, columnDefinition = "char(64)")
+  @Column(nullable = false, updatable = false, length = 64)
   private String checksum;
 
   @Column(name = "byte_size", nullable = false, updatable = false)

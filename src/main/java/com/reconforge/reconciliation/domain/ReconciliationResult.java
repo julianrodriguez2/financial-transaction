@@ -49,12 +49,7 @@ public class ReconciliationResult {
   @Column(name = "amount_difference", precision = 19, scale = 4)
   private BigDecimal amountDifference;
 
-  @Column(
-      name = "result_key",
-      nullable = false,
-      updatable = false,
-      length = 64,
-      columnDefinition = "char(64)")
+  @Column(name = "result_key", nullable = false, updatable = false, length = 64)
   private String resultKey;
 
   @Version private long version;
