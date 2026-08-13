@@ -13,7 +13,7 @@ workflow, synthetic fixtures, and delivery documentation.
 ## Current phase
 
 Phase 9 - End-to-end hardening and portfolio delivery: implementation complete;
-runtime verification is environment-blocked.
+final verification is in progress.
 
 ## Completed phases
 
@@ -90,44 +90,51 @@ Do not use either sample credential or JWT key outside disposable local use.
   passes with Java 21 selected.
 - `docker compose config --quiet`: passed with the safe local environment
   variables supplied for interpolation.
-- `docker compose up --build -d`: executed and failed before a build/start.
-  Docker Desktop's `dockerDesktopLinuxEngine` named pipe is unavailable.
-- On 2026-08-10, after Java 21 was selected, `mvnw.cmd compile` passed after
-  correcting the Jackson customizer import. The Docker-free
-  `mvnw.cmd clean verify -Pfast` then passed formatting, compilation, 39 unit
-  tests, packaging, and JaCoCo.
-- A Docker-enabled `mvnw.cmd clean verify` was attempted. It compiled and
-  packaged successfully, but all nine Testcontainers integration tests failed
-  because no Docker daemon was reachable; no application-level integration
-  assertion failed.
-- `docker compose up --build -d` subsequently built the container successfully,
-  applied Flyway V9 to the local PostgreSQL volume, and the live
-  `/actuator/health` endpoint returned `{"status":"UP"}`.
-- The health wait and documented end-to-end demo could not run because the
-  application never started. `docker compose down -v` was nevertheless
-  attempted and failed against the same unavailable Docker engine; no local
-  Compose volumes were created or removed.
+- Docker Desktop 4.59 / Engine 29.2.0 is available. Compose built the image,
+  started PostgreSQL and the application, and `/actuator/health` returned
+  `{"status":"UP"}`. The application runs as unprivileged `reconforge`, and
+  its mounted storage directory is writable by that user.
+- Docker Engine 29 requires Docker API 1.44+. Testcontainers 1.20.6 otherwise
+  negotiated an unsupported API version, so `src/test/resources/docker-java.properties`
+  pins the test-only Docker API version to 1.44. A focused PostgreSQL
+  Testcontainers Flyway run then connected successfully and migrated an empty
+  database through all eight migrations to V9.
+- The first full `mvnw.cmd clean verify` after enabling Testcontainers ran all
+  39 unit tests and 26 integration tests. It exposed stale verification
+  expectations/async test handling and a method-security 403 mapping issue.
+  Those defects were corrected: Flyway now expects eight migrations, method
+  security produces RFC 7807 403 responses, and streaming CSV tests await the
+  async dispatch without reauthorizing it.
+- The focused Testcontainers regression run for
+  `EndToEndWorkflowIntegrationTest` and
+  `ReconciliationReportIntegrationTest` passed: 39 unit tests plus both
+  end-to-end/export integrations, covering login, upload, import,
+  reconciliation, resolution, CSV export, and export audit events.
+- A final clean all-tests Maven run and a clean-volume Compose/demo run remain
+  pending execution approval. They must not be reported as passed until run.
 - No security scan finding is available for review yet. The scan is configured
   but unexecuted; no clean scan is claimed.
 
 ## Known limitations and remaining manual deployment steps
 
-- Java 21 is now selected and compilation passes. Docker Desktop's Linux engine
-  is still unavailable, blocking Testcontainers and Compose release checks.
+- The only outstanding verification is the final clean full suite and clean
+  Compose demo rerun. Docker Desktop is available and the focused PostgreSQL,
+  end-to-end, and export checks pass.
 - The container build needs registry access for its Java/Maven base images and
-  Maven dependencies. It is intentionally not tested without a Docker engine.
+  Maven dependencies.
 - Before a deployment, provide production-only environment secrets, provision
   PostgreSQL and persistent storage/backups, configure TLS/ingress and monitor
   retention, run the full suite/security scan, and replace local seed users.
 
 ## Immediate next action
 
-With Docker's Linux engine available, run:
+Run the remaining final verification with Docker Desktop available:
 
 ```bash
-cp .env.example .env
+$env:DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
+.\mvnw.cmd clean verify
+docker compose down -v
 docker compose up --build -d
-./mvnw clean verify
 bash scripts/demo.sh
 docker compose down -v
 ```

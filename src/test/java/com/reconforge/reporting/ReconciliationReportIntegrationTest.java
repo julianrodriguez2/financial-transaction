@@ -1,8 +1,10 @@
 package com.reconforge.reporting;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -44,6 +46,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -100,11 +103,16 @@ class ReconciliationReportIntegrationTest {
         .andExpect(jsonPath("$.matchedResults").value(1))
         .andExpect(jsonPath("$.totalMonetaryDifference").value(0));
 
-    var response =
+    MvcResult exportResult =
         mockMvc
             .perform(
                 get("/api/reports/reconciliation/{jobId}/export", fixture.job().getId())
                     .header("Authorization", authorization))
+            .andExpect(request().asyncStarted())
+            .andReturn();
+    var response =
+        mockMvc
+            .perform(asyncDispatch(exportResult))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse();

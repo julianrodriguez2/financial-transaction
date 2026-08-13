@@ -1,10 +1,12 @@
 package com.reconforge;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -33,6 +35,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -160,11 +163,16 @@ class EndToEndWorkflowIntegrationTest {
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.totalResults").value(3))
         .andExpect(jsonPath("$.resolvedResults").value(1));
-    String csv =
+    MvcResult exportResult =
         mockMvc
             .perform(
                 get("/api/reports/reconciliation/{id}/export", reconciliationJob)
                     .header("Authorization", bearer(analystToken)))
+            .andExpect(request().asyncStarted())
+            .andReturn();
+    String csv =
+        mockMvc
+            .perform(asyncDispatch(exportResult))
             .andExpect(status().isOk())
             .andReturn()
             .getResponse()

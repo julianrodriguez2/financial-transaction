@@ -28,7 +28,7 @@ class FlywayMigrationIntegrationTest {
 
     Flyway flyway = Flyway.configure().dataSource(dataSource).load();
 
-    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(7);
+    assertThat(flyway.migrate().migrationsExecuted).isEqualTo(8);
     assertThat(
             new org.springframework.jdbc.core.JdbcTemplate(dataSource)
                 .queryForObject(
