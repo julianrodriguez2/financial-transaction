@@ -39,7 +39,7 @@ public class Transaction {
   @Column(nullable = false, updatable = false, precision = 19, scale = 4)
   private BigDecimal amount;
 
-  @Column(nullable = false, updatable = false, length = 3)
+  @Column(nullable = false, updatable = false, length = 3, columnDefinition = "char(3)")
   private String currency;
 
   @Column(nullable = false, updatable = false, length = 1000)
@@ -51,7 +51,12 @@ public class Transaction {
   @Column(name = "normalized_reference", nullable = false, updatable = false, length = 255)
   private String normalizedReference;
 
-  @Column(name = "duplicate_fingerprint", nullable = false, updatable = false, length = 64)
+  @Column(
+      name = "duplicate_fingerprint",
+      nullable = false,
+      updatable = false,
+      length = 64,
+      columnDefinition = "char(64)")
   private String duplicateFingerprint;
 
   @Column(name = "source_row_number", nullable = false, updatable = false)
