@@ -39,7 +39,7 @@ Flyway owns both application tables and Spring Batch metadata. File contents rem
 
 ## Clean-checkout setup
 
-Prerequisites: JDK 21, Docker Desktop with its Linux engine running, `curl`, and `jq` for the demo. No local PostgreSQL is needed.
+Prerequisites: JDK 21, Docker Desktop with its Linux engine running, and `curl`. The demo uses `jq` when available and otherwise falls back to Python 3. No local PostgreSQL is needed.
 
 ```bash
 cp .env.example .env
@@ -110,11 +110,14 @@ externalTransactionId,transactionDate,amount,currency,description,reference
 
 Dates are `YYYY-MM-DD`; currencies are uppercase three-letter ISO codes; money is a decimal stored at four decimal places. Uploads reject unsafe paths/extensions, stream a SHA-256 checksum, enforce byte/row limits, and deduplicate identical content per source type. A duplicate is `409` with the existing import ID, which clients should retrieve instead of re-uploading.
 
-`bash scripts/demo.sh` performs the complete API-only flow against a fresh local database: seeded-user login; internal/external uploads; both imports; admin rule and returned snapshot; reconciliation; exception manual-link and resolution; summary/export; and audit verification. It uses `examples/internal-demo.csv` and `examples/external-demo.csv`, then writes `reconciliation-demo.csv`.
+`bash scripts/demo.sh` performs the complete API-only flow against a fresh local database: seeded-user login; internal/external uploads; both imports; admin rule and returned snapshot; reconciliation; exception manual-link and resolution; summary/export; and audit verification. It loads local credentials from `.env`, uses `examples/internal-demo.csv` and `examples/external-demo.csv`, then writes `reconciliation-demo.csv`.
+
+For Git Bash, install `jq` with `pacman -S mingw-w64-x86_64-jq` if Python 3 is not available. Start from a fresh disposable demo database (`docker compose down -v` followed by `docker compose up --build -d`) before rerunning the whole script; the application intentionally prevents duplicate uploads and duplicate reconciliation runs.
 
 ## Security and operations
 
 - BCrypt passwords, signed time-limited JWTs, default-deny authorization, explicit CORS, and no credential/token audit logging.
+- The image initializes ownership of its mounted local storage directory at startup, then starts Java as the unprivileged `reconforge` user.
 - Public surfaces are login, safe health, and OpenAPI only; audit and actuator info/metrics are admin-only.
 - Batch parameters include checksum/mapping version. Constraints, job metadata, optimistic locking, and result keys provide replay safety and restartability.
 - Exports quote RFC 4180 cells and prefix `=`, `+`, `-`, and `@` cells to prevent spreadsheet formula injection.
